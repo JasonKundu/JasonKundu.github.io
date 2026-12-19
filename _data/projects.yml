@@ -10,10 +10,8 @@
     - Admins manage users, partner schools, programs, announcements, job postings and applications.
     - Express and MongoDB server with hashed passwords, cookie sessions and four user roles.
   links:
-    - name: Frontend code
+    - name: Code
       url: https://github.com/JasonKundu/Flight_Tracker_Frontend
-    - name: Backend code
-      url: https://github.com/JasonKundu/Flight_Tracker_Backend
 - id: flight
   title: Flight tracker system
   status: Ongoing
@@ -26,10 +24,8 @@
     - Airport and airline reference data loaded from CSV files on the server.
     - Flight booking pages are in progress.
   links:
-    - name: Frontend code
+    - name: Code
       url: https://github.com/JasonKundu/Flight_Tracker_Frontend
-    - name: Backend code
-      url: https://github.com/JasonKundu/Flight_Tracker_Backend
 - id: calendar
   title: Home calendar app
   status: Completed
