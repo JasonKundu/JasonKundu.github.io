@@ -72,15 +72,18 @@ layout: default
   <div class="wrap">
     <p class="label" data-reveal>Skills</p>
     <h2 class="title" data-lines>What I work with</h2>
+    <p class="lede" data-reveal>The languages, frameworks and tools I use to ship real products, from desktop apps in C# to full-stack web platforms in TypeScript, and electronics on Arduino.</p>
   </div>
   <div data-reveal>{% include marquee.html %}</div>
   <div class="wrap strengths">
     <div data-reveal>
       <h3>Strengths</h3>
+      <p class="note">What managers, teammates and partner schools can count on from me.</p>
       <p class="words">{% for w in site.data.skills.strengths %}<span>{{ w }}</span>{% unless forloop.last %}<i>/</i>{% endunless %} {% endfor %}</p>
     </div>
     <div data-reveal>
       <h3>Technical strengths</h3>
+      <p class="note">How I approach a project, from the first plan to the last bug.</p>
       <p class="words">{% for w in site.data.skills.technical %}<span>{{ w }}</span>{% unless forloop.last %}<i>/</i>{% endunless %} {% endfor %}</p>
     </div>
   </div>
@@ -116,7 +119,7 @@ layout: default
       {% for e in site.data.extras %}
       <div data-reveal><h3>{{ e.title }}</h3><p>{{ e.text }}</p></div>
       {% endfor %}
-      <div data-reveal><h3>Hobbies</h3><p>{{ site.data.hobbies | join: ', ' }}.</p></div>
+      <div data-reveal><h3>Hobbies</h3><p>Outside of work and school you'll find me coding side projects, playing guitar, doing carpentry, 3D modelling, and building electronics and robots.</p></div>
     </div>
   </div>
 </section>
