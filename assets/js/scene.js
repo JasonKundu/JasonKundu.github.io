@@ -24132,7 +24132,7 @@ function createTraffic(scene2, opts = {}) {
     { make: concorde, x: -85, y: 10, z: 140, rel: 0.12, bank: 0, trail: 0 },
     { make: b747, x: 105, y: -6, z: -60, rel: 0.32, bank: 0, trail: 1 },
     { make: a380, x: -125, y: 24, z: 40, rel: 0.25, bank: 0, trail: 1 },
-    { make: sr71, x: 55, y: 26, z: -200, rel: -0.6, bank: 0, trail: 1 }
+    { make: sr71, x: 32, y: 9, z: -120, rel: -0.75, bank: 0, trail: 1 }
   ];
   const planes = fleet.map((f) => {
     const g = f.make();
@@ -24156,6 +24156,7 @@ function createTraffic(scene2, opts = {}) {
         const f = p.userData.f;
         p.position.z -= speed * f.rel * dt;
         if (p.position.z < -260) p.position.z += 520;
+        if (p.position.z > 260) p.position.z -= 520;
         p.position.y = f.y + Math.sin(t * 0.21 + f.x) * 0.4;
         p.rotation.z = Math.sin(t * 0.17 + f.x) * 0.02;
         const on = t % 1.2 < 0.06;
