@@ -174,13 +174,13 @@ p { margin: 0 0 16px; }
 
 /* partner schools strip */
 .schools-label { margin-top: 44px; }
-.network { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px var(--pad) 0; }
-.net-row { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
-.net-row li { display: flex; align-items: center; justify-content: center; width: 168px; height: 88px; padding: 12px 18px; background: rgba(255, 255, 255, 0.62); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 10px; box-shadow: 0 12px 34px rgba(6, 6, 14, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6); transition: transform .45s cubic-bezier(.2,.7,.2,1), box-shadow .45s, background .45s; }
+.network { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px var(--pad) 0; }
+.net-row { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.net-row li { display: flex; align-items: center; justify-content: center; width: clamp(84px, calc((100vw - 2 * var(--pad) - 96px) / 9), 132px); aspect-ratio: 132 / 74; padding: 10px 14px; background: rgba(255, 255, 255, 0.62); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 10px; box-shadow: 0 12px 34px rgba(6, 6, 14, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6); transition: transform .45s cubic-bezier(.2,.7,.2,1), box-shadow .45s, background .45s; }
 .net-row li:hover { transform: translateY(-5px) scale(1.04); background: rgba(255, 255, 255, 0.85); box-shadow: 0 20px 44px rgba(6, 6, 14, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
 .net-row img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .net-row span { font: 500 15px/1.2 var(--display); color: #1a1a1f; text-align: center; }
-@media (max-width: 900px) { .net-row li { width: 128px; height: 70px; padding: 10px 12px; } .network, .net-row { gap: 10px; } }
+@media (max-width: 900px) { .net-row li { width: 128px; height: 70px; aspect-ratio: auto; padding: 10px 12px; } .network, .net-row { gap: 10px; } }
 @media (max-width: 600px) { .net-row li { width: calc(33.3vw - 22px); height: 58px; } }
 .strengths .note { margin: -2px 0 16px; color: #e4dfd7; font-size: 16px; line-height: 1.45; max-width: 420px; }
 .schools-label { text-align: center; font: 500 clamp(26px, 2.6vw, 38px)/1.1 var(--display); letter-spacing: -0.02em; color: var(--ink); margin-top: 64px; margin-bottom: 18px; }
