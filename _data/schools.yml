@@ -3,12 +3,14 @@
   logo: /assets/schools/charles-perrault.png
 - name: "Jonathan Wilson"
   logo: /assets/schools/jonathan-wilson.png
-- name: "Académie Michèle-Provost"
-  logo: /assets/schools/michele-provost.png
-- name: "École secondaire Dalbé-Viau"
-  logo: /assets/schools/dalbe-viau.png
+- name: "Collège Beaubois"
+  logo: /assets/schools/beaubois.png
+- name: "Collège Sainte-Marcelline"
+  logo: /assets/schools/sainte-marcelline.png
 - name: "Collège Charlemagne"
   logo: /assets/schools/charlemagne.png
+- name: "École secondaire Dalbé-Viau"
+  logo: /assets/schools/dalbe-viau.png
 - name: "Villa Maria"
   logo: /assets/schools/villa-maria.png
 - name: "St. Thomas High School"
@@ -21,14 +23,14 @@
   logo: /assets/schools/sainte-anne-lachine.png
 - name: "Séminaire Saint-François"
   logo: /assets/schools/ssf.png
+- name: "Académie Michèle-Provost"
+  logo: /assets/schools/michele-provost.png
 - name: "Collège Français"
   logo: /assets/schools/college-francais.png
 - name: "Macdonald High School"
   logo: /assets/schools/macdonald.png
 - name: "École d'éducation internationale de Laval"
   logo: /assets/schools/eeil.png
-- name: "Collège Beaubois"
-  logo: /assets/schools/beaubois.png
 - name: "Institut Keranna"
   logo: /assets/schools/keranna.png
 - name: "Collège Letendre"
@@ -39,8 +41,6 @@
   logo: /assets/schools/sainte-anne-dorval.png
 - name: "Collège Laval"
   logo: /assets/schools/college-laval.png
-- name: "Collège Sainte-Marcelline"
-  logo: /assets/schools/sainte-marcelline.png
 - name: "École secondaire d'Anjou"
   logo: /assets/schools/anjou.png
 - name: "Marymount Academy"
