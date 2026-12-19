@@ -62,7 +62,7 @@ layout: default
     <p class="label schools-label" data-reveal>Our network</p>
   </div>
   <div class="network" aria-label="Partner schools">
-    {% assign rows = "9,8,9" | split: "," %}{% assign off = 0 %}
+    {% assign rows = "8,9,8" | split: "," %}{% assign off = 0 %}
     {% for n in rows %}{% assign c = n | plus: 0 %}<ul class="net-row">
       {% assign row = site.data.schools | slice: off, c %}{% for sc in row %}<li data-reveal>{% if sc.logo %}<img src="{{ sc.logo | relative_url }}" alt="{{ sc.name }}" title="{{ sc.name }}" loading="lazy">{% else %}<span>{{ sc.name }}</span>{% endif %}</li>{% endfor %}
     </ul>{% assign off = off | plus: c %}{% endfor %}
