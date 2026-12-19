@@ -13,6 +13,13 @@
   <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
   <script>
     window.SKILLS = [];
+    // failsafe: if the 3D scene or animations can't start on this device, open the page anyway
+    setTimeout(function () {
+      if (!document.body || !document.body.classList.contains("booting")) return;
+      document.body.classList.remove("booting");
+      var b = document.getElementById("boot"); if (b) { b.style.transition = "opacity .6s"; b.style.opacity = "0"; setTimeout(function () { b.style.display = "none"; }, 650); }
+      document.body.classList.add("no-webgl");
+    }, 7000);
   </script>
 </head>
 <body class="booting">

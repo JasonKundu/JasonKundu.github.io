@@ -8,7 +8,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { createTraffic } from "./airliners.js";
 
 const canvas = document.getElementById("scene");
-const small = window.innerWidth < 760;
+const small = window.innerWidth < 760 || window.matchMedia("(pointer: coarse)").matches; // phones and tablets get a lighter scene
 const ready = () => { window.ROBOT_READY = true; window.dispatchEvent(new Event("robot-ready")); };
 let renderer;
 try {

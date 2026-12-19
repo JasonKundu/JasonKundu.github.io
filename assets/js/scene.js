@@ -24168,7 +24168,7 @@ function createTraffic(scene2, opts = {}) {
 
 // _src/scene.js
 var canvas = document.getElementById("scene");
-var small = window.innerWidth < 760;
+var small = window.innerWidth < 760 || window.matchMedia("(pointer: coarse)").matches;
 var ready = () => {
   window.ROBOT_READY = true;
   window.dispatchEvent(new Event("robot-ready"));
