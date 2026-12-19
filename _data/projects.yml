@@ -1,0 +1,46 @@
+- id: valde
+  title: Valde Industries platform
+  status: Ongoing
+  year: 2025 – now
+  summary: The web platform behind my education company. Public pages for every program, and secure dashboards for admins, instructors and students.
+  stack: [React, TypeScript, Node.js, Express, MongoDB]
+  details:
+    - Parents and students browse programs, workshops, events and coding competitions, and sign up online.
+    - Instructors manage their classes, course pages, resources and calendar from their own dashboard.
+    - Admins manage users, partner schools, programs, announcements, job postings and applications.
+    - Express and MongoDB server with hashed passwords, cookie sessions and four user roles.
+  links:
+    - name: Frontend code
+      url: https://github.com/JasonKundu/Flight_Tracker_Frontend
+    - name: Backend code
+      url: https://github.com/JasonKundu/Flight_Tracker_Backend
+- id: flight
+  title: Flight tracker system
+  status: Ongoing
+  year: 2025 – now
+  summary: A live flight map that shows real aircraft moving in real time, with each flight's callsign, airline and route. It is the aviation side of Valde Industries.
+  stack: [React, TypeScript, Leaflet, MapLibre, Node.js, Express]
+  details:
+    - Live aircraft positions from the OpenSky Network, fetched through my own backend and drawn on an interactive map.
+    - Click a flight to see its callsign, airline logo and route, with routes looked up from adsb.lol.
+    - Airport and airline reference data loaded from CSV files on the server.
+    - Flight booking pages are in progress.
+  links:
+    - name: Frontend code
+      url: https://github.com/JasonKundu/Flight_Tracker_Frontend
+    - name: Backend code
+      url: https://github.com/JasonKundu/Flight_Tracker_Backend
+- id: calendar
+  title: Home calendar app
+  status: Completed
+  year: 2026
+  summary: A desktop calendar app with a tested C# library underneath, storing events and categories in SQLite. Built by a team of four over a semester.
+  stack: [C#, .NET 8, SQLite, WPF]
+  details:
+    - Create, edit and delete events and categories, saved to a local SQLite database.
+    - View items by date range, by month or by category, ready for a calendar grid.
+    - We migrated an older file-based version to SQLite without breaking its behaviour, with unit tests as the safety net.
+    - Built with Darcy Dilio, Islam Tsay and Meghrig Terzian, with pull requests and peer code review.
+  links:
+    - name: Code
+      url: https://github.com/JasonKundu/ScrumAndCoke

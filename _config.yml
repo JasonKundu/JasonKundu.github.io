@@ -1,0 +1,11 @@
+title: Jason Kundu
+tagline: Computer Science student · full-stack developer
+description: Portfolio of Jason Kundu, Computer Science student at John Abbott College and founder of Valde Industries.
+url: "https://jasonkundu.com"
+baseurl: ""
+github_username: JasonKundu
+# optional contact links: leave blank to hide
+linkedin: ""
+email: ""
+markdown: kramdown
+exclude: [README.md, Gemfile, Gemfile.lock, vendor, _src, package.json, package-lock.json, node_modules]

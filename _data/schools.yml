@@ -1,0 +1,51 @@
+# Partner schools. Logos live in assets/schools/. A school without a logo shows its name.
+- name: "École secondaire Dalbé-Viau"
+  logo: /assets/schools/dalbe-viau.png
+- name: "Collège Charlemagne"
+  logo: /assets/schools/charlemagne.png
+- name: "Villa Maria"
+  logo: /assets/schools/villa-maria.png
+- name: "St. Thomas High School"
+  logo: /assets/schools/st-thomas.png
+- name: "Collège Reine-Marie"
+  logo: /assets/schools/reine-marie.png
+- name: "Pierrefonds Community High School"
+  logo: /assets/schools/pchs.png
+- name: "Collège Sainte-Anne, Lachine"
+  logo: /assets/schools/sainte-anne-lachine.png
+- name: "Séminaire Saint-François"
+  logo: /assets/schools/ssf.png
+- name: "École Charles-Perrault"
+  logo: /assets/schools/charles-perrault.png
+- name: "Collège Français"
+  logo: /assets/schools/college-francais.png
+- name: "Macdonald High School"
+  logo: /assets/schools/macdonald.png
+- name: "École d'éducation internationale de Laval"
+  logo: /assets/schools/eeil.png
+- name: "Collège Beaubois"
+  logo: /assets/schools/beaubois.png
+- name: "Institut Keranna"
+  logo: /assets/schools/keranna.png
+- name: "Jonathan Wilson"
+  logo: /assets/schools/jonathan-wilson.png
+- name: "Collège Letendre"
+  logo: /assets/schools/letendre.png
+- name: "École Sophie-Barat"
+  logo: /assets/schools/sophie-barat.png
+- name: "Académie Michèle-Provost"
+  logo: /assets/schools/michele-provost.png
+- name: "Collège Sainte-Anne, Dorval"
+  logo: /assets/schools/sainte-anne-dorval.png
+- name: "Collège Laval"
+  logo: /assets/schools/college-laval.png
+- name: "Polyjeunesse"
+  logo: /assets/schools/polyjeunesse.png
+- name: "Collège Sainte-Marcelline"
+  logo: /assets/schools/sainte-marcelline.png
+- name: "École secondaire d'Anjou"
+  logo: /assets/schools/anjou.png
+- name: "Marymount Academy"
+  logo: /assets/schools/marymount.png
+- name: "École secondaire de l'Altitude"
+- name: "Collège Saint-Charles-Garnier"

@@ -1,0 +1,139 @@
+---
+layout: default
+---
+<section id="hero" class="sec hero" data-sec="0">
+  <div class="wrap">
+    <p class="label" data-reveal>Software developer and founder, Montréal</p>
+    <h1 class="display" data-lines>Jason<br>Kundu</h1>
+    <p class="lede" data-reveal>I love exploring new horizons, developing cool projects and leaving a positive impact on my community wherever I can.</p>
+    <div class="actions" data-reveal>
+      <a class="btn solid" href="#work" data-magnetic><span>See my work</span></a>
+      <a class="btn" href="https://github.com/{{ site.github_username }}" data-magnetic><span>GitHub</span></a>
+    </div>
+  </div>
+  <p class="scroll-hint" data-reveal>Scroll</p>
+</section>
+
+<section id="about" class="sec left" data-sec="1">
+  <div class="wrap">
+    <div class="col">
+      <p class="label" data-reveal>About</p>
+      <h2 class="title" data-lines>I build software,<br>guitars and companies.</h2>
+      <p data-reveal>I study Computer Science full time at John Abbott College, and since July 2025 I've run <strong>Valde Industries</strong>, an education company offering coding, robotics, 3D modelling and medical programs for students.</p>
+      <p data-reveal>I also lead the development of the company's web platform: the public site, the server behind it, and the dashboards our admins, instructors and students use every day.</p>
+      <p data-reveal>Away from the keyboard I'm a jack of all trades. I build electric guitars, take on renovations, and tinker with electronics and robotics.</p>
+    </div>
+  </div>
+</section>
+
+<section id="experience" class="sec right" data-sec="2">
+  <div class="wrap">
+    <div class="col">
+      <p class="label" data-reveal>Experience</p>
+      <h2 class="title" data-lines>Where I've worked</h2>
+      <ol class="jobs">
+        {% for e in site.data.experience %}
+        <li data-reveal>
+          <span class="when">{{ e.when }}</span>
+          <div>
+            <h3>{{ e.org }}</h3>
+            {% if e.role %}<p class="role">{{ e.role }}</p>{% endif %}
+            {% if e.text %}<p>{{ e.text }}</p>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="company" class="sec wide company" data-sec="3">
+  <div class="wrap">
+    <p class="label" data-reveal>My company</p>
+    <h2 class="title" data-lines>Valde Industries</h2>
+    <p class="lede" data-reveal>I founded Valde Industries in July 2025 to bring hands-on coding, robotics, 3D modelling and medical programs to students. In under two years it has brought coding to more than 320 students in over 25 schools across five cities, all while I study full time at John Abbott College. I also organize Valde Nova, the largest regional coding competition for high school students.</p>
+    <dl class="figures">
+      <div data-reveal><dt>Students taught</dt><dd>320+</dd></div>
+      <div data-reveal><dt>Schools reached</dt><dd>25+</dd></div>
+      <div data-reveal><dt>Cities</dt><dd>5</dd></div>
+      <div data-reveal><dt>Time to get there</dt><dd style="white-space:nowrap">&lt;2 yrs</dd></div>
+    </dl>
+    <p class="cities" data-reveal>Montréal <i>/</i> Laval <i>/</i> Québec City <i>/</i> Lévis <i>/</i> Trois-Rivières</p>
+    <p class="label schools-label" data-reveal>Schools I work with</p>
+  </div>
+  <div class="marquee schools" data-reveal aria-label="Partner schools">
+    {% for pass in (1..2) %}<ul class="track"{% if pass == 2 %} aria-hidden="true"{% endif %}>
+      {% for sc in site.data.schools %}<li>{% if sc.logo %}<img src="{{ sc.logo | relative_url }}" alt="{{ sc.name }}" loading="lazy">{% else %}<span>{{ sc.name }}</span>{% endif %}</li>{% endfor %}
+    </ul>{% endfor %}
+  </div>
+</section>
+
+<section id="skills" class="sec wide" data-sec="4">
+  <div class="wrap">
+    <p class="label" data-reveal>Skills</p>
+    <h2 class="title" data-lines>What I work with</h2>
+  </div>
+  <div data-reveal>{% include marquee.html %}</div>
+  <div class="wrap strengths">
+    <div data-reveal>
+      <h3>Strengths</h3>
+      <p class="words">{% for w in site.data.skills.strengths %}<span>{{ w }}</span>{% unless forloop.last %}<i>/</i>{% endunless %} {% endfor %}</p>
+    </div>
+    <div data-reveal>
+      <h3>Technical strengths</h3>
+      <p class="words">{% for w in site.data.skills.technical %}<span>{{ w }}</span>{% unless forloop.last %}<i>/</i>{% endunless %} {% endfor %}</p>
+    </div>
+  </div>
+</section>
+
+<div id="work">
+{% for p in site.data.projects %}
+<section class="sec {% cycle 'right', 'left' %} project" data-sec="{{ forloop.index | plus: 4 }}">
+  <div class="wrap">
+    <article class="col">
+      <p class="label" data-reveal>{% if forloop.first %}Selected work · {% endif %}{{ p.status }} · {{ p.year }}</p>
+      <h2 class="title" data-lines>{{ p.title }}</h2>
+      <p class="summary" data-reveal>{{ p.summary }}</p>
+      {% if p.stack %}<p class="stack" data-reveal>{{ p.stack | join: ' · ' }}</p>{% endif %}
+      <div class="more" id="more-{{ p.id }}">
+        <ul>{% for d in p.details %}<li>{{ d }}</li>{% endfor %}</ul>
+      </div>
+      <div class="actions" data-reveal>
+        <button class="btn solid toggle" type="button" aria-expanded="false" aria-controls="more-{{ p.id }}" data-magnetic><span>Details</span></button>
+        {% for l in p.links %}<a class="btn" href="{{ l.url }}" data-magnetic><span>{{ l.name }}</span></a>{% endfor %}
+      </div>
+    </article>
+  </div>
+</section>
+{% endfor %}
+</div>
+
+<section id="workshop" class="sec wide low" data-sec="8">
+  <div class="wrap">
+    <p class="label" data-reveal>Workshop</p>
+    <h2 class="title" data-lines>Jack of all trades</h2>
+    <div class="trades">
+      {% for e in site.data.extras %}
+      <div data-reveal><h3>{{ e.title }}</h3><p>{{ e.text }}</p></div>
+      {% endfor %}
+      <div data-reveal><h3>Hobbies</h3><p>{{ site.data.hobbies | join: ', ' }}.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="sec left contact" data-sec="9">
+  <div class="wrap">
+    <p class="label" data-reveal>Contact</p>
+    <h2 class="display" data-lines>Let's build<br>something.</h2>
+    <p class="lede" data-reveal>Open to internships and junior developer roles.</p>
+    <div class="actions" data-reveal>
+      <a class="btn solid" href="https://github.com/{{ site.github_username }}" data-magnetic><span>GitHub</span></a>
+      {% if site.linkedin != "" %}<a class="btn" href="{{ site.linkedin }}" data-magnetic><span>LinkedIn</span></a>{% endif %}
+      {% if site.email != "" %}<a class="btn" href="mailto:{{ site.email }}" data-magnetic><span>{{ site.email }}</span></a>{% endif %}
+    </div>
+  </div>
+  <footer class="foot">
+    <span>© {{ site.time | date: "%Y" }} Jason Kundu</span>
+    <span>Built with Jekyll, Three.js and GSAP. The VX-01 jet is an original design, modelled in code.</span>
+  </footer>
+</section>
