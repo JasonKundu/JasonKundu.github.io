@@ -16,8 +16,8 @@ layout: default
 
 <section id="about" class="sec left" data-sec="1">
   <div class="wrap">
+    <header class="chapter" data-reveal><span class="n">01</span><span class="t">About me</span></header>
     <div class="col">
-      <p class="label" data-reveal>About</p>
       <h2 class="title" data-lines>I build software,<br>guitars and companies.</h2>
       <p data-reveal>I study Computer Science full time at John Abbott College, and since July 2025 I've run <strong>Valde Industries</strong>, an education company offering coding, robotics, 3D modelling and medical programs for students.</p>
       <p data-reveal>I also lead the development of the company's web platform: the public site, the server behind it, and the dashboards our admins, instructors and students use every day.</p>
@@ -28,8 +28,8 @@ layout: default
 
 <section id="experience" class="sec right" data-sec="2">
   <div class="wrap">
+    <header class="chapter" data-reveal><span class="n">02</span><span class="t">Work experience</span></header>
     <div class="col">
-      <p class="label" data-reveal>Experience</p>
       <h2 class="title" data-lines>Where I've worked</h2>
       <ol class="jobs">
         {% for e in site.data.experience %}
@@ -49,9 +49,9 @@ layout: default
 
 <section id="company" class="sec wide company" data-sec="3">
   <div class="wrap">
-    <p class="label" data-reveal>My company</p>
+    <header class="chapter" data-reveal><span class="n">03</span><span class="t">My company</span></header>
     <h2 class="title" data-lines>Valde Industries</h2>
-    <p class="lede" data-reveal>I founded Valde Industries in July 2025 to bring hands-on coding, robotics, 3D modelling and medical programs to students. In under two years it has brought coding to more than 320 students in over 25 schools across five cities, all while I study full time at John Abbott College. I also organize Valde Nova, the largest regional coding competition for high school students.</p>
+    <p class="lede" data-reveal>I founded Valde Industries in July 2025 to bring hands-on coding, robotics, 3D modelling and medical programs to students. In under two years it has brought coding to more than 320 elementary and high school students in over 25 schools across five cities, all while I study full time at John Abbott College. We also organize Valde Nova, the largest coding competition exclusive to high schools in the region.</p>
     <dl class="figures">
       <div data-reveal><dt>Students taught</dt><dd>320+</dd></div>
       <div data-reveal><dt>Schools reached</dt><dd>25+</dd></div>
@@ -59,7 +59,7 @@ layout: default
       <div data-reveal><dt>Time to get there</dt><dd style="white-space:nowrap">&lt;2 yrs</dd></div>
     </dl>
     <p class="cities" data-reveal>Montréal <i>/</i> Laval <i>/</i> Québec City <i>/</i> Lévis <i>/</i> Trois-Rivières</p>
-    <p class="label schools-label" data-reveal>Schools I work with</p>
+    <p class="label schools-label" data-reveal>Our network</p>
   </div>
   <div class="marquee schools" data-reveal aria-label="Partner schools">
     {% for pass in (1..2) %}<ul class="track"{% if pass == 2 %} aria-hidden="true"{% endif %}>
@@ -70,7 +70,7 @@ layout: default
 
 <section id="skills" class="sec wide" data-sec="4">
   <div class="wrap">
-    <p class="label" data-reveal>Skills</p>
+    <header class="chapter" data-reveal><span class="n">04</span><span class="t">Skills</span></header>
     <h2 class="title" data-lines>What I work with</h2>
     <p class="lede" data-reveal>The languages, frameworks and tools I use to ship real products, from desktop apps in C# to full-stack web platforms in TypeScript, and electronics on Arduino.</p>
   </div>
@@ -78,7 +78,7 @@ layout: default
   <div class="wrap strengths">
     <div data-reveal>
       <h3>Strengths</h3>
-      <p class="note">What managers, teammates and partner schools can count on from me.</p>
+      <p class="note">The qualities I bring to every team I work with.</p>
       <p class="words">{% for w in site.data.skills.strengths %}<span>{{ w }}</span>{% unless forloop.last %}<i>/</i>{% endunless %} {% endfor %}</p>
     </div>
     <div data-reveal>
@@ -93,8 +93,9 @@ layout: default
 {% for p in site.data.projects %}
 <section class="sec {% cycle 'right', 'left' %} project" data-sec="{{ forloop.index | plus: 4 }}">
   <div class="wrap">
+    {% if forloop.first %}<header class="chapter" data-reveal><span class="n">05</span><span class="t">Projects</span></header>{% endif %}
     <article class="col">
-      <p class="label" data-reveal>{% if forloop.first %}Selected work · {% endif %}{{ p.status }} · {{ p.year }}</p>
+      <p class="label" data-reveal>{{ p.status }} · {{ p.year }}</p>
       <h2 class="title" data-lines>{{ p.title }}</h2>
       <p class="summary" data-reveal>{{ p.summary }}</p>
       {% if p.stack %}<p class="stack" data-reveal>{{ p.stack | join: ' · ' }}</p>{% endif %}
@@ -113,7 +114,7 @@ layout: default
 
 <section id="workshop" class="sec wide low" data-sec="8">
   <div class="wrap">
-    <p class="label" data-reveal>Workshop</p>
+    <header class="chapter" data-reveal><span class="n">06</span><span class="t">Beyond the code</span></header>
     <h2 class="title" data-lines>Jack of all trades</h2>
     <div class="trades">
       {% for e in site.data.extras %}
@@ -126,7 +127,7 @@ layout: default
 
 <section id="contact" class="sec left contact" data-sec="9">
   <div class="wrap">
-    <p class="label" data-reveal>Contact</p>
+    <header class="chapter" data-reveal><span class="n">07</span><span class="t">Contact</span></header>
     <h2 class="display" data-lines>Let's build<br>something.</h2>
     <p class="lede" data-reveal>Open to internships and junior developer roles.</p>
     <div class="actions" data-reveal>

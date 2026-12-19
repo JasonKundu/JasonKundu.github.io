@@ -237,7 +237,7 @@ const fin = [[0, -2.0], [1.65, -3.15], [1.7, -3.65], [0, -3.85]];
 for (const sx of [1, -1]) {
   surface(wing, 0.09, M.body, (m) => { m.scale.x = sx; m.position.y = -0.05; });
   surface(stab, 0.06, M.body, (m) => { m.scale.x = sx; m.position.y = -0.06; });
-  const f = surface(fin, 0.06, M.body, (m) => { m.rotation.order = "ZYX"; m.rotation.z = sx * (Math.PI / 2 - 0.42); m.position.set(sx * 0.7, 0.24, 0); });
+  const f = surface(fin, 0.06, M.body, (m) => { m.rotation.order = "ZYX"; m.rotation.z = Math.PI / 2 - sx * 0.42; m.position.set(sx * 0.7, 0.24, 0); });
   // intakes: tapered boxes with a dark mouth
   const ig = new THREE.BoxGeometry(0.36, 0.4, 2.0, 1, 1, 6);
   const ip = ig.attributes.position; for (let i = 0; i < ip.count; i++) { const z = ip.getZ(i); if (z > 0) ip.setX(i, ip.getX(i) * (1 - z * 0.25)); }

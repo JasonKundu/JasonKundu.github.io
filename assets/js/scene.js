@@ -23765,7 +23765,7 @@ for (const sx of [1, -1]) {
   });
   const f = surface(fin, 0.06, M.body, (m) => {
     m.rotation.order = "ZYX";
-    m.rotation.z = sx * (Math.PI / 2 - 0.42);
+    m.rotation.z = Math.PI / 2 - sx * 0.42;
     m.position.set(sx * 0.7, 0.24, 0);
   });
   const ig = new BoxGeometry(0.36, 0.4, 2, 1, 1, 6);
