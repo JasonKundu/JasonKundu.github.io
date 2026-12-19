@@ -5,6 +5,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { createTraffic } from "./airliners.js";
 
 const canvas = document.getElementById("scene");
 const small = window.innerWidth < 760;
@@ -289,6 +290,7 @@ function trail() {
 }
 const trails = [1, -1].map((sx) => { const t = trail(); t.position.set(sx * 4.28, 0, -1.75 - 8); body.add(t); return t; });
 const ring = new THREE.Group();
+const traffic = createTraffic(scene);
 
 // ---------- Animation ----------
 const S = () => window.STATE || {};
@@ -346,6 +348,7 @@ function frame() {
   M.burner.color.setHSL(0.06, 1, 0.35 + b * 0.3);
   burnLight.intensity = 1 + b * 20;
   strobe.visible = (t % 1.4) < 0.08;
+  traffic.update(dt, speed, t);
   const vapor = Math.min(0.8, rollRate * 0.25 + cur.boost * 0.35 + scrollVel * 0.3);
   trails.forEach((tr) => (tr.material.opacity = vapor));
 

@@ -18644,6 +18644,172 @@ function transformVertex(vertexPosition, mvPosition, center, scale, sin, cos) {
   vertexPosition.y += _rotatedPosition.y;
   vertexPosition.applyMatrix4(_viewWorldMatrix);
 }
+var DataTexture = class extends Texture {
+  constructor(data = null, width = 1, height = 1, format, type, mapping, wrapS, wrapT, magFilter = NearestFilter, minFilter = NearestFilter, anisotropy, colorSpace) {
+    super(null, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy, colorSpace);
+    this.isDataTexture = true;
+    this.image = { data, width, height };
+    this.generateMipmaps = false;
+    this.flipY = false;
+    this.unpackAlignment = 1;
+  }
+};
+var InstancedBufferAttribute = class extends BufferAttribute {
+  constructor(array, itemSize, normalized, meshPerAttribute = 1) {
+    super(array, itemSize, normalized);
+    this.isInstancedBufferAttribute = true;
+    this.meshPerAttribute = meshPerAttribute;
+  }
+  copy(source) {
+    super.copy(source);
+    this.meshPerAttribute = source.meshPerAttribute;
+    return this;
+  }
+  toJSON() {
+    const data = super.toJSON();
+    data.meshPerAttribute = this.meshPerAttribute;
+    data.isInstancedBufferAttribute = true;
+    return data;
+  }
+};
+var _instanceLocalMatrix = /* @__PURE__ */ new Matrix4();
+var _instanceWorldMatrix = /* @__PURE__ */ new Matrix4();
+var _instanceIntersects = [];
+var _box3 = /* @__PURE__ */ new Box3();
+var _identity = /* @__PURE__ */ new Matrix4();
+var _mesh$1 = /* @__PURE__ */ new Mesh();
+var _sphere$3 = /* @__PURE__ */ new Sphere();
+var InstancedMesh = class extends Mesh {
+  constructor(geometry, material, count) {
+    super(geometry, material);
+    this.isInstancedMesh = true;
+    this.instanceMatrix = new InstancedBufferAttribute(new Float32Array(count * 16), 16);
+    this.instanceColor = null;
+    this.morphTexture = null;
+    this.count = count;
+    this.boundingBox = null;
+    this.boundingSphere = null;
+    for (let i = 0; i < count; i++) {
+      this.setMatrixAt(i, _identity);
+    }
+  }
+  computeBoundingBox() {
+    const geometry = this.geometry;
+    const count = this.count;
+    if (this.boundingBox === null) {
+      this.boundingBox = new Box3();
+    }
+    if (geometry.boundingBox === null) {
+      geometry.computeBoundingBox();
+    }
+    this.boundingBox.makeEmpty();
+    for (let i = 0; i < count; i++) {
+      this.getMatrixAt(i, _instanceLocalMatrix);
+      _box3.copy(geometry.boundingBox).applyMatrix4(_instanceLocalMatrix);
+      this.boundingBox.union(_box3);
+    }
+  }
+  computeBoundingSphere() {
+    const geometry = this.geometry;
+    const count = this.count;
+    if (this.boundingSphere === null) {
+      this.boundingSphere = new Sphere();
+    }
+    if (geometry.boundingSphere === null) {
+      geometry.computeBoundingSphere();
+    }
+    this.boundingSphere.makeEmpty();
+    for (let i = 0; i < count; i++) {
+      this.getMatrixAt(i, _instanceLocalMatrix);
+      _sphere$3.copy(geometry.boundingSphere).applyMatrix4(_instanceLocalMatrix);
+      this.boundingSphere.union(_sphere$3);
+    }
+  }
+  copy(source, recursive) {
+    super.copy(source, recursive);
+    this.instanceMatrix.copy(source.instanceMatrix);
+    if (source.morphTexture !== null) this.morphTexture = source.morphTexture.clone();
+    if (source.instanceColor !== null) this.instanceColor = source.instanceColor.clone();
+    this.count = source.count;
+    if (source.boundingBox !== null) this.boundingBox = source.boundingBox.clone();
+    if (source.boundingSphere !== null) this.boundingSphere = source.boundingSphere.clone();
+    return this;
+  }
+  getColorAt(index, color) {
+    color.fromArray(this.instanceColor.array, index * 3);
+  }
+  getMatrixAt(index, matrix) {
+    matrix.fromArray(this.instanceMatrix.array, index * 16);
+  }
+  getMorphAt(index, object) {
+    const objectInfluences = object.morphTargetInfluences;
+    const array = this.morphTexture.source.data.data;
+    const len = objectInfluences.length + 1;
+    const dataIndex = index * len + 1;
+    for (let i = 0; i < objectInfluences.length; i++) {
+      objectInfluences[i] = array[dataIndex + i];
+    }
+  }
+  raycast(raycaster, intersects2) {
+    const matrixWorld = this.matrixWorld;
+    const raycastTimes = this.count;
+    _mesh$1.geometry = this.geometry;
+    _mesh$1.material = this.material;
+    if (_mesh$1.material === void 0) return;
+    if (this.boundingSphere === null) this.computeBoundingSphere();
+    _sphere$3.copy(this.boundingSphere);
+    _sphere$3.applyMatrix4(matrixWorld);
+    if (raycaster.ray.intersectsSphere(_sphere$3) === false) return;
+    for (let instanceId = 0; instanceId < raycastTimes; instanceId++) {
+      this.getMatrixAt(instanceId, _instanceLocalMatrix);
+      _instanceWorldMatrix.multiplyMatrices(matrixWorld, _instanceLocalMatrix);
+      _mesh$1.matrixWorld = _instanceWorldMatrix;
+      _mesh$1.raycast(raycaster, _instanceIntersects);
+      for (let i = 0, l = _instanceIntersects.length; i < l; i++) {
+        const intersect = _instanceIntersects[i];
+        intersect.instanceId = instanceId;
+        intersect.object = this;
+        intersects2.push(intersect);
+      }
+      _instanceIntersects.length = 0;
+    }
+  }
+  setColorAt(index, color) {
+    if (this.instanceColor === null) {
+      this.instanceColor = new InstancedBufferAttribute(new Float32Array(this.instanceMatrix.count * 3).fill(1), 3);
+    }
+    color.toArray(this.instanceColor.array, index * 3);
+  }
+  setMatrixAt(index, matrix) {
+    matrix.toArray(this.instanceMatrix.array, index * 16);
+  }
+  setMorphAt(index, object) {
+    const objectInfluences = object.morphTargetInfluences;
+    const len = objectInfluences.length + 1;
+    if (this.morphTexture === null) {
+      this.morphTexture = new DataTexture(new Float32Array(len * this.count), len, this.count, RedFormat, FloatType);
+    }
+    const array = this.morphTexture.source.data.data;
+    let morphInfluencesSum = 0;
+    for (let i = 0; i < objectInfluences.length; i++) {
+      morphInfluencesSum += objectInfluences[i];
+    }
+    const morphBaseInfluence = this.geometry.morphTargetsRelative ? 1 : 1 - morphInfluencesSum;
+    const dataIndex = len * index;
+    array[dataIndex] = morphBaseInfluence;
+    array.set(objectInfluences, dataIndex + 1);
+  }
+  updateMorphTargets() {
+  }
+  dispose() {
+    this.dispatchEvent({ type: "dispose" });
+    if (this.morphTexture !== null) {
+      this.morphTexture.dispose();
+      this.morphTexture = null;
+    }
+    return this;
+  }
+};
 var LineBasicMaterial = class extends Material {
   static get type() {
     return "LineBasicMaterial";
@@ -19853,6 +20019,104 @@ var Path = class extends CurvePath {
     super.fromJSON(json);
     this.currentPoint.fromArray(json.currentPoint);
     return this;
+  }
+};
+var LatheGeometry = class _LatheGeometry extends BufferGeometry {
+  constructor(points = [new Vector2(0, -0.5), new Vector2(0.5, 0), new Vector2(0, 0.5)], segments = 12, phiStart = 0, phiLength = Math.PI * 2) {
+    super();
+    this.type = "LatheGeometry";
+    this.parameters = {
+      points,
+      segments,
+      phiStart,
+      phiLength
+    };
+    segments = Math.floor(segments);
+    phiLength = clamp(phiLength, 0, Math.PI * 2);
+    const indices = [];
+    const vertices = [];
+    const uvs = [];
+    const initNormals = [];
+    const normals = [];
+    const inverseSegments = 1 / segments;
+    const vertex2 = new Vector3();
+    const uv = new Vector2();
+    const normal = new Vector3();
+    const curNormal = new Vector3();
+    const prevNormal = new Vector3();
+    let dx = 0;
+    let dy = 0;
+    for (let j = 0; j <= points.length - 1; j++) {
+      switch (j) {
+        case 0:
+          dx = points[j + 1].x - points[j].x;
+          dy = points[j + 1].y - points[j].y;
+          normal.x = dy * 1;
+          normal.y = -dx;
+          normal.z = dy * 0;
+          prevNormal.copy(normal);
+          normal.normalize();
+          initNormals.push(normal.x, normal.y, normal.z);
+          break;
+        case points.length - 1:
+          initNormals.push(prevNormal.x, prevNormal.y, prevNormal.z);
+          break;
+        default:
+          dx = points[j + 1].x - points[j].x;
+          dy = points[j + 1].y - points[j].y;
+          normal.x = dy * 1;
+          normal.y = -dx;
+          normal.z = dy * 0;
+          curNormal.copy(normal);
+          normal.x += prevNormal.x;
+          normal.y += prevNormal.y;
+          normal.z += prevNormal.z;
+          normal.normalize();
+          initNormals.push(normal.x, normal.y, normal.z);
+          prevNormal.copy(curNormal);
+      }
+    }
+    for (let i = 0; i <= segments; i++) {
+      const phi = phiStart + i * inverseSegments * phiLength;
+      const sin = Math.sin(phi);
+      const cos = Math.cos(phi);
+      for (let j = 0; j <= points.length - 1; j++) {
+        vertex2.x = points[j].x * sin;
+        vertex2.y = points[j].y;
+        vertex2.z = points[j].x * cos;
+        vertices.push(vertex2.x, vertex2.y, vertex2.z);
+        uv.x = i / segments;
+        uv.y = j / (points.length - 1);
+        uvs.push(uv.x, uv.y);
+        const x = initNormals[3 * j + 0] * sin;
+        const y = initNormals[3 * j + 1];
+        const z = initNormals[3 * j + 0] * cos;
+        normals.push(x, y, z);
+      }
+    }
+    for (let i = 0; i < segments; i++) {
+      for (let j = 0; j < points.length - 1; j++) {
+        const base = j + i * points.length;
+        const a = base;
+        const b = base + points.length;
+        const c = base + points.length + 1;
+        const d = base + 1;
+        indices.push(a, b, d);
+        indices.push(c, d, b);
+      }
+    }
+    this.setIndex(indices);
+    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+  }
+  copy(source) {
+    super.copy(source);
+    this.parameters = Object.assign({}, source.parameters);
+    return this;
+  }
+  static fromJSON(data) {
+    return new _LatheGeometry(data.points, data.segments, data.phiStart, data.phiLength);
   }
 };
 var CircleGeometry = class _CircleGeometry extends BufferGeometry {
@@ -23446,6 +23710,461 @@ var OutputPass = class extends Pass {
   }
 };
 
+// _src/airliners.js
+var U = 1 / 1.9;
+function liveryTexture() {
+  const c = document.createElement("canvas");
+  c.width = 4;
+  c.height = 256;
+  const g = c.getContext("2d");
+  const grd = g.createLinearGradient(0, 0, 0, 256);
+  grd.addColorStop(0, "#f3f4f6");
+  grd.addColorStop(0.55, "#eceef1");
+  grd.addColorStop(0.62, "#c9ccd1");
+  grd.addColorStop(1, "#b9bcc2");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 4, 256);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+var MAT = {
+  skin: new MeshPhysicalMaterial({ color: 16777215, map: liveryTexture(), roughness: 0.38, metalness: 0.05, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.8 }),
+  wing: new MeshStandardMaterial({ color: 12896461, roughness: 0.45, metalness: 0.25, envMapIntensity: 0.8, side: DoubleSide }),
+  nacelle: new MeshStandardMaterial({ color: 15132907, roughness: 0.35, metalness: 0.15, envMapIntensity: 0.8 }),
+  metal: new MeshStandardMaterial({ color: 10131088, roughness: 0.3, metalness: 1 }),
+  dark: new MeshStandardMaterial({ color: 723982, roughness: 0.4, metalness: 0.5 }),
+  glass: new MeshPhysicalMaterial({ color: 1053722, roughness: 0.05, metalness: 0.6, clearcoat: 1, envMapIntensity: 1.4 }),
+  window: new MeshBasicMaterial({ color: 1711394 }),
+  accent: new MeshStandardMaterial({ color: 16734751, roughness: 0.4, metalness: 0.1 }),
+  red: new MeshBasicMaterial({ color: 16722474 }),
+  green: new MeshBasicMaterial({ color: 2817898 }),
+  strobe: new MeshBasicMaterial({ color: 16777215 })
+};
+var smooth = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+function fuselage(len, prof, seg = 120, rad = 48) {
+  const pos = [], uv = [], idx = [];
+  for (let s = 0; s <= seg; s++) {
+    const u = s / seg, z = len / 2 - u * len, p = prof(u);
+    for (let r = 0; r <= rad; r++) {
+      const th = r / rad * Math.PI * 2, cs = Math.cos(th), sn = Math.sin(th);
+      const x = p.w * cs, y = p.y + (sn > 0 ? p.top : p.bot) * sn;
+      pos.push(x, y, z);
+      uv.push(0.5, 0.5 - sn * 0.5);
+    }
+  }
+  for (let s = 0; s < seg; s++) for (let r = 0; r < rad; r++) {
+    const a = s * (rad + 1) + r, b = a + 1, c = a + rad + 1, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+function planform(pts, thick, mat) {
+  const sh = new Shape(pts.map(([x, z]) => new Vector2(x, z)));
+  const geo = new ExtrudeGeometry(sh, { depth: thick * 0.25, bevelEnabled: true, bevelThickness: thick * 0.38, bevelSize: thick * 0.55, bevelSegments: 3, curveSegments: 6 });
+  geo.rotateX(Math.PI / 2);
+  geo.translate(0, thick * 0.12, 0);
+  geo.computeVertexNormals();
+  return new Mesh(geo, mat);
+}
+function mirrorPair(make) {
+  const g = new Group();
+  for (const sx of [1, -1]) {
+    const m = make(sx);
+    g.add(m);
+  }
+  return g;
+}
+function turbofan(len, r) {
+  const g = new Group();
+  const prof = [];
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16;
+    const rr = r * (0.92 + 0.1 * Math.sin(Math.min(1, u * 2.2) * Math.PI * 0.5) - 0.22 * smooth(0.55, 1, u));
+    prof.push(new Vector2(rr, -u * len));
+  }
+  const lip = [new Vector2(r * 0.86, 0.02 * len), ...prof];
+  const shell = new Mesh(new LatheGeometry(lip, 40), MAT.nacelle);
+  shell.rotation.x = -Math.PI / 2;
+  shell.rotation.x = Math.PI / 2;
+  shell.rotation.set(-Math.PI / 2, 0, 0);
+  g.add(shell);
+  const fan = new Mesh(new CircleGeometry(r * 0.84, 32), MAT.dark);
+  fan.position.z = -0.06 * len;
+  g.add(fan);
+  const spinner = new Mesh(new ConeGeometry(r * 0.22, r * 0.45, 20), MAT.metal);
+  spinner.rotation.x = Math.PI / 2;
+  spinner.position.z = -0.04 * len;
+  g.add(spinner);
+  const core = new Mesh(new CylinderGeometry(r * 0.5, r * 0.36, len * 0.28, 24, 1, true), MAT.metal);
+  core.rotation.x = Math.PI / 2;
+  core.position.z = -len * 1.1;
+  g.add(core);
+  const plug = new Mesh(new ConeGeometry(r * 0.3, len * 0.25, 20), MAT.metal);
+  plug.rotation.x = -Math.PI / 2;
+  plug.position.z = -len * 1.35;
+  g.add(plug);
+  g.userData.exhaust = new Vector3(0, 0, -len * 1.3);
+  return g;
+}
+function cockpitWindows(group, z, y, w, h, spread) {
+  const geo = new CylinderGeometry(w, w, h, 24, 1, true, -spread / 2, spread);
+  const m = new Mesh(geo, MAT.glass);
+  m.position.set(0, y, z);
+  m.rotation.y = 0;
+  group.add(m);
+  return m;
+}
+function windowRow(group, prof, len, from, to, step, yRel, size) {
+  const n = Math.floor((to - from) / step);
+  const geo = new PlaneGeometry(size * 0.75, size);
+  const inst = new InstancedMesh(geo, MAT.window, n * 2);
+  const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(), sc = new Vector3(1, 1, 1), p = new Vector3();
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    const u = from + i * step, z = len / 2 - u * len, pr = prof(u);
+    const sn = (yRel - pr.y) / pr.top;
+    const cs = Math.sqrt(Math.max(0, 1 - sn * sn));
+    for (const sx of [1, -1]) {
+      p.set(sx * (pr.w * cs + 0.01), yRel, z);
+      e.set(0, sx * Math.PI / 2, 0);
+      q.setFromEuler(e);
+      m4.compose(p, q, sc);
+      inst.setMatrixAt(k++, m4);
+    }
+  }
+  inst.count = k;
+  group.add(inst);
+  return inst;
+}
+function navLights(group, tipL, tipR, tail) {
+  const s = new SphereGeometry(0.12, 8, 8);
+  const r = new Mesh(s, MAT.red);
+  r.position.copy(tipL);
+  group.add(r);
+  const gr = new Mesh(s, MAT.green);
+  gr.position.copy(tipR);
+  group.add(gr);
+  const w = new Mesh(s, MAT.strobe);
+  w.position.copy(tail);
+  group.add(w);
+  group.userData.strobes = [w];
+}
+function concorde() {
+  const g = new Group();
+  const L = 61.66 * U, R = 1.44 * U;
+  const prof = (u) => {
+    const nose = smooth(0, 0.2, u), tail = 1 - 0.75 * smooth(0.86, 1, u);
+    const w = R * Math.pow(nose, 0.7) * tail + 0.01;
+    return { w, top: w * 1.08, bot: w, y: -0.35 * (1 - smooth(0, 0.12, u)) * R };
+  };
+  const fus2 = new Mesh(fuselage(L, prof), MAT.skin);
+  g.add(fus2);
+  const half = 12.8 * U;
+  const le = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    const x = 0.6 * U + (half - 0.6 * U) * Math.pow(t, 1.25);
+    const z = (10 - 34 * Math.pow(t, 0.62)) * U;
+    le.push([x, z]);
+  }
+  const tipZ = le[le.length - 1][1];
+  const pts = [...le, [half, tipZ - 1.4 * U], [half * 0.55, -26.5 * U], [0.6 * U, -27.5 * U]];
+  const wing2 = mirrorPair((sx) => {
+    const m = planform(pts, 0.55 * U, MAT.wing);
+    m.scale.x = sx;
+    m.position.y = -0.55 * R;
+    return m;
+  });
+  g.add(wing2);
+  for (const sx of [1, -1]) {
+    const box = new Mesh(new BoxGeometry(3.6 * U, 1.7 * U, 13 * U, 1, 1, 1), MAT.nacelle);
+    box.position.set(sx * 4.6 * U, -0.55 * R - 1 * U, -19 * U);
+    g.add(box);
+    const intake = new Mesh(new PlaneGeometry(3.2 * U, 1.3 * U), MAT.dark);
+    intake.position.set(sx * 4.6 * U, -0.55 * R - 1 * U, -12.49 * U);
+    g.add(intake);
+    for (const o of [-0.85, 0.85]) {
+      const noz = new Mesh(new CylinderGeometry(0.62 * U, 0.7 * U, 1.6 * U, 18, 1, true), MAT.metal);
+      noz.rotation.x = Math.PI / 2;
+      noz.position.set(sx * 4.6 * U + o * U, -0.55 * R - 1 * U, -26.2 * U);
+      g.add(noz);
+    }
+  }
+  const fin2 = planform([[0, -14 * U], [7.6 * U, -25.5 * U], [7.6 * U, -27.5 * U], [0, -30 * U]], 0.4 * U, MAT.skin);
+  fin2.rotation.z = Math.PI / 2;
+  fin2.position.y = R * 0.6;
+  g.add(fin2);
+  const cp = cockpitWindows(g, 21.3 * U, 0.35 * R, R * 0.82, 0.55 * U, Math.PI * 0.9);
+  cp.rotation.y = Math.PI;
+  windowRow(g, prof, L, 0.2, 0.7, 0.0105, 0.25 * R, 0.32 * U);
+  navLights(g, new Vector3(-half, -0.55 * R, tipZ - 0.7 * U), new Vector3(half, -0.55 * R, tipZ - 0.7 * U), new Vector3(0, R * 0.6 + 7.4 * U, -27.6 * U));
+  g.userData.exhausts = [-1, 1].flatMap((sx) => [-0.85, 0.85].map((o) => new Vector3(sx * 4.6 * U + o * U, -0.55 * R - 1 * U, -27 * U)));
+  g.userData.name = "Concorde";
+  return g;
+}
+function b747() {
+  const g = new Group();
+  const L = 70.6 * U, R = 3.25 * U;
+  const prof = (u) => {
+    const nose = Math.sqrt(smooth(0, 0.11, u) * 0.9 + 0.1 * smooth(0, 0.05, u));
+    const tail = 1 - 0.8 * smooth(0.74, 1, u);
+    const w = R * nose * tail + 0.01;
+    const hump = 1.3 * smooth(0.03, 0.13, u) * (1 - smooth(0.24, 0.42, u));
+    const tailUp = 0.5 * R * smooth(0.74, 1, u);
+    return { w, top: w * 1.05 + hump * R * nose, bot: w * 1.02, y: tailUp };
+  };
+  g.add(new Mesh(fuselage(L, prof), MAT.skin));
+  const half = 32.2 * U, rootLE = 4 * U, sweep = Math.tan(37.5 * Math.PI / 180);
+  const tipLE = rootLE - (half - R) * sweep;
+  const pts = [[R * 0.9, rootLE], [half, tipLE], [half, tipLE - 4 * U], [11 * U, -10.5 * U], [R * 0.9, -11.5 * U]];
+  const dih = 7 * Math.PI / 180;
+  const wing2 = mirrorPair((sx) => {
+    const m = planform(pts, 1 * U, MAT.wing);
+    m.scale.x = sx;
+    m.rotation.z = sx * dih;
+    m.position.y = -0.55 * R;
+    return m;
+  });
+  g.add(wing2);
+  const yAt = (x) => -0.55 * R + Math.tan(dih) * x;
+  const zLE = (x) => rootLE - (x - R) * sweep;
+  const exh = [];
+  for (const sx of [1, -1]) for (const ex of [11.9 * U, 21 * U]) {
+    const e = turbofan(4.6 * U, 1.3 * U);
+    const x = sx * ex, z = zLE(ex) + 3.6 * U, y = yAt(ex) - 1.7 * U;
+    e.position.set(x, y, z);
+    g.add(e);
+    const py2 = new Mesh(new BoxGeometry(0.4 * U, 1.4 * U, 5 * U), MAT.nacelle);
+    py2.position.set(x, y + 1.1 * U, z - 2.6 * U);
+    g.add(py2);
+    exh.push(new Vector3(x, y, z - 6.6 * U));
+  }
+  const stab2 = mirrorPair((sx) => {
+    const m = planform([[0.5 * U, -23 * U], [11 * U, -30.5 * U], [11 * U, -32.4 * U], [0.5 * U, -31.5 * U]], 0.5 * U, MAT.wing);
+    m.scale.x = sx;
+    m.rotation.z = sx * 0.12;
+    m.position.y = 0.55 * R;
+    return m;
+  });
+  g.add(stab2);
+  const fin2 = planform([[0, -21 * U], [10.5 * U, -30 * U], [10.5 * U, -33.6 * U], [0, -35 * U]], 0.6 * U, MAT.skin);
+  fin2.rotation.z = Math.PI / 2;
+  fin2.position.y = R * 1.2;
+  g.add(fin2);
+  const stripe = planform([[2.2 * U, -23.2 * U], [7.6 * U, -27.8 * U], [7.6 * U, -29.6 * U], [2.2 * U, -26 * U]], 0.62 * U, MAT.accent);
+  stripe.rotation.z = Math.PI / 2;
+  stripe.position.y = R * 1.2;
+  g.add(stripe);
+  const cp = cockpitWindows(g, 30.3 * U, R * 1.85, R * 0.45, 0.7 * U, Math.PI * 0.75);
+  cp.rotation.y = Math.PI;
+  windowRow(g, prof, L, 0.13, 0.78, 78e-4, 0.32 * R, 0.4 * U);
+  windowRow(g, prof, L, 0.09, 0.32, 78e-4, R * 1.55, 0.36 * U);
+  navLights(g, new Vector3(-half, yAt(half), tipLE - 2 * U), new Vector3(half, yAt(half), tipLE - 2 * U), new Vector3(0, R * 1.2 + 10.4 * U, -33.8 * U));
+  g.userData.exhausts = exh;
+  g.userData.name = "747";
+  return g;
+}
+function a380() {
+  const g = new Group();
+  const L = 72.7 * U, W = 3.57 * U, H = 4.2 * U;
+  const prof = (u) => {
+    const nose = Math.sqrt(smooth(0, 0.1, u));
+    const tail = 1 - 0.8 * smooth(0.72, 1, u);
+    const w = W * nose * tail + 0.01;
+    return { w, top: H * 1.12 * nose * tail + 0.01, bot: H * 0.88 * nose * tail + 0.01, y: 0.55 * H * smooth(0.72, 1, u) };
+  };
+  g.add(new Mesh(fuselage(L, prof), MAT.skin));
+  const half = 39.9 * U, rootLE = 6 * U, sweep = Math.tan(33.5 * Math.PI / 180);
+  const tipLE = rootLE - (half - W) * sweep;
+  const pts = [[W * 0.9, rootLE], [half, tipLE], [half, tipLE - 4.2 * U], [14 * U, -13 * U], [W * 0.9, -15 * U]];
+  const dih = 5.6 * Math.PI / 180;
+  g.add(mirrorPair((sx) => {
+    const m = planform(pts, 1.2 * U, MAT.wing);
+    m.scale.x = sx;
+    m.rotation.z = sx * dih;
+    m.position.y = -0.7 * H;
+    return m;
+  }));
+  const yAt = (x) => -0.7 * H + Math.tan(dih) * x;
+  const zLE = (x) => rootLE - (x - W) * sweep;
+  for (const sx of [1, -1]) {
+    const f = planform([[-1.2 * U, 0], [1.8 * U, -2 * U], [1.8 * U, -3.6 * U], [-1.2 * U, -4.2 * U]], 0.2 * U, MAT.wing);
+    f.rotation.z = Math.PI / 2;
+    f.position.set(sx * half, yAt(half), tipLE);
+    g.add(f);
+  }
+  const exh = [];
+  for (const sx of [1, -1]) for (const ex of [15.5 * U, 26 * U]) {
+    const e = turbofan(5.2 * U, 1.5 * U);
+    const x = sx * ex, z = zLE(ex) + 4 * U, y = yAt(ex) - 2 * U;
+    e.position.set(x, y, z);
+    g.add(e);
+    const py2 = new Mesh(new BoxGeometry(0.45 * U, 1.6 * U, 5.5 * U), MAT.nacelle);
+    py2.position.set(x, y + 1.3 * U, z - 2.8 * U);
+    g.add(py2);
+    exh.push(new Vector3(x, y, z - 7.4 * U));
+  }
+  g.add(mirrorPair((sx) => {
+    const m = planform([[0.5 * U, -24 * U], [15 * U, -32 * U], [15 * U, -34.2 * U], [0.5 * U, -33.4 * U]], 0.6 * U, MAT.wing);
+    m.scale.x = sx;
+    m.rotation.z = sx * 0.1;
+    m.position.y = 0.4 * H;
+    return m;
+  }));
+  const fin2 = planform([[0, -22 * U], [12.5 * U, -31.5 * U], [12.5 * U, -35.2 * U], [0, -36.3 * U]], 0.7 * U, MAT.skin);
+  fin2.rotation.z = Math.PI / 2;
+  fin2.position.y = H * 1.45;
+  g.add(fin2);
+  const stripe = planform([[0, -26.5 * U], [12.5 * U, -33 * U], [12.5 * U, -35.2 * U], [0, -36.3 * U]], 0.72 * U, MAT.accent);
+  stripe.rotation.z = Math.PI / 2;
+  stripe.position.y = H * 1.45;
+  g.add(stripe);
+  const cp = cockpitWindows(g, 33.3 * U, H * 0.12, W * 0.62, 0.7 * U, Math.PI * 0.7);
+  cp.rotation.y = Math.PI;
+  windowRow(g, prof, L, 0.11, 0.8, 76e-4, -0.15 * H, 0.42 * U);
+  windowRow(g, prof, L, 0.12, 0.78, 76e-4, 0.55 * H, 0.42 * U);
+  navLights(g, new Vector3(-half, yAt(half), tipLE - 2 * U), new Vector3(half, yAt(half), tipLE - 2 * U), new Vector3(0, H * 1.45 + 12.4 * U, -35.5 * U));
+  g.userData.exhausts = exh;
+  g.userData.name = "A380";
+  return g;
+}
+var BLACK = new MeshPhysicalMaterial({ color: 1381914, roughness: 0.55, metalness: 0.35, clearcoat: 0.3, clearcoatRoughness: 0.5, envMapIntensity: 0.7 });
+function sr71() {
+  const g = new Group();
+  const L = 32.74 * U, R = 0.95 * U;
+  const prof = (u) => {
+    const n = smooth(0, 0.25, u), t = 1 - 0.6 * smooth(0.8, 1, u);
+    const w = R * Math.pow(n, 0.6) * t + 0.01;
+    return { w, top: w * 0.95, bot: w * 0.7, y: 0 };
+  };
+  g.add(new Mesh(fuselage(L, prof), BLACK));
+  const pts = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    pts.push([0.05 + 2.6 * U * Math.pow(t, 1.6), (16.2 - 15.2 * t) * U]);
+  }
+  pts.push([3 * U, -0.5 * U], [8.47 * U, -10.6 * U], [8.47 * U, -11.6 * U], [5.4 * U, -12.6 * U], [2.2 * U, -12.6 * U], [1.2 * U, -15.5 * U], [0.05, -15.5 * U]);
+  g.add(mirrorPair((sx) => {
+    const m = planform(pts, 0.32 * U, BLACK);
+    m.scale.x = sx;
+    m.position.y = -0.1 * R;
+    return m;
+  }));
+  const exh = [];
+  for (const sx of [1, -1]) {
+    const x = sx * 4.1 * U;
+    const nac = new Mesh(new CylinderGeometry(1.3 * U, 1.25 * U, 17 * U, 32), BLACK);
+    nac.rotation.x = Math.PI / 2;
+    nac.position.set(x, 0, -4.5 * U);
+    g.add(nac);
+    const lip = new Mesh(new CylinderGeometry(1.3 * U, 0.95 * U, 2.2 * U, 32, 1, true), BLACK);
+    lip.rotation.x = Math.PI / 2;
+    lip.position.set(x, 0, 5.1 * U);
+    g.add(lip);
+    const mouth = new Mesh(new CircleGeometry(1 * U, 32), MAT.dark);
+    mouth.position.set(x, 0, 6 * U);
+    g.add(mouth);
+    const spike = new Mesh(new ConeGeometry(0.85 * U, 4.2 * U, 32), BLACK);
+    spike.rotation.x = Math.PI / 2;
+    spike.position.set(x, 0, 7.6 * U);
+    g.add(spike);
+    const noz = new Mesh(new CylinderGeometry(1.1 * U, 1.22 * U, 1.8 * U, 28, 1, true), MAT.metal);
+    noz.rotation.x = Math.PI / 2;
+    noz.position.set(x, 0, -13.9 * U);
+    g.add(noz);
+    const fin2 = planform([[0, -8.6 * U], [3.6 * U, -11.6 * U], [3.6 * U, -13.2 * U], [0, -14 * U]], 0.25 * U, BLACK);
+    fin2.rotation.z = Math.PI / 2 + sx * 0.26;
+    fin2.position.set(x, 1.1 * U, 0);
+    g.add(fin2);
+    exh.push(new Vector3(x, 0, -14.8 * U));
+  }
+  const cp = new Mesh(new SphereGeometry(0.62 * U, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), MAT.glass);
+  cp.scale.set(1, 0.7, 3.2);
+  cp.position.set(0, R * 0.75, 9.4 * U);
+  g.add(cp);
+  navLights(g, new Vector3(-8.47 * U, 0, -11 * U), new Vector3(8.47 * U, 0, -11 * U), new Vector3(0, 0.9 * R, -15.4 * U));
+  g.userData.exhausts = exh;
+  g.userData.name = "SR-71";
+  return g;
+}
+function contrailTex() {
+  const c = document.createElement("canvas");
+  c.width = 32;
+  c.height = 256;
+  const g = c.getContext("2d");
+  for (let y = 0; y < 256; y++) {
+    const a = Math.pow(1 - y / 256, 1.4) * Math.min(1, y / 10) * 0.85;
+    const grd = g.createLinearGradient(0, 0, 32, 0);
+    grd.addColorStop(0, "rgba(255,255,255,0)");
+    grd.addColorStop(0.5, `rgba(255,250,245,${a})`);
+    grd.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grd;
+    g.fillRect(0, y, 32, 1);
+  }
+  return new CanvasTexture(c);
+}
+var CT = contrailTex();
+function contrail(len, width) {
+  const geo = new PlaneGeometry(width, len);
+  geo.translate(0, -len / 2, 0);
+  const mk = () => new Mesh(geo, new MeshBasicMaterial({ map: CT, transparent: true, depthWrite: false, opacity: 0.55, side: DoubleSide, fog: true }));
+  const g = new Group();
+  const a = mk(), b = mk();
+  a.rotation.x = Math.PI / 2;
+  b.rotation.set(Math.PI / 2, Math.PI / 2, 0);
+  b.rotation.order = "YXZ";
+  a.rotation.set(-Math.PI / 2, 0, 0);
+  b.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+  g.add(a, b);
+  return g;
+}
+function createTraffic(scene2, opts = {}) {
+  const fleet = [
+    { make: concorde, x: -85, y: 10, z: 140, rel: 0.12, bank: 0, trail: 0 },
+    { make: b747, x: 105, y: -6, z: -60, rel: 0.32, bank: 0, trail: 1 },
+    { make: a380, x: -125, y: 24, z: 40, rel: 0.25, bank: 0, trail: 1 },
+    { make: sr71, x: 55, y: 26, z: -200, rel: -0.6, bank: 0, trail: 1 }
+  ];
+  const planes = fleet.map((f) => {
+    const g = f.make();
+    for (const e of g.userData.exhausts) {
+      if (!f.trail) continue;
+      const c = contrail(90, 0.9);
+      c.position.copy(e);
+      g.add(c);
+    }
+    g.position.set(f.x, f.y, f.z);
+    g.userData.f = f;
+    scene2.add(g);
+    return g;
+  });
+  if (opts.static) return { planes, update() {
+  } };
+  return {
+    planes,
+    update(dt, speed, t) {
+      for (const p of planes) {
+        const f = p.userData.f;
+        p.position.z -= speed * f.rel * dt;
+        if (p.position.z < -260) p.position.z += 520;
+        p.position.y = f.y + Math.sin(t * 0.21 + f.x) * 0.4;
+        p.rotation.z = Math.sin(t * 0.17 + f.x) * 0.02;
+        const on = t % 1.2 < 0.06;
+        for (const s of p.userData.strobes || []) s.visible = on;
+      }
+    }
+  };
+}
+
 // _src/scene.js
 var canvas = document.getElementById("scene");
 var small = window.innerWidth < 760;
@@ -23712,7 +24431,7 @@ function station(z) {
   const cr = (j) => 0.5 * (2 * b[j] + (-a[j] + c[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (-a[j] + 3 * b[j] - 3 * c[j] + d[j]) * t * t * t);
   return { w: Math.max(4e-3, cr(1)), ht: Math.max(4e-3, cr(2)), hb: Math.max(4e-3, cr(3)), y: cr(4), p: cr(5) };
 }
-function fuselage() {
+function fuselage2() {
   const SEG = 72, RAD = 40, pos = [], idx = [];
   for (let s = 0; s <= SEG; s++) {
     const z = KEY[0][0] + (KEY[KEY.length - 1][0] - KEY[0][0]) * (s / SEG);
@@ -23736,7 +24455,7 @@ function fuselage() {
   topUV(g);
   return g;
 }
-var fus = new Mesh(fuselage(), M.body);
+var fus = new Mesh(fuselage2(), M.body);
 body.add(fus);
 function surface(points, thick, mat, place) {
   const sh = new Shape(points.map(([x, z]) => new Vector2(x, z)));
@@ -23874,6 +24593,7 @@ var trails = [1, -1].map((sx) => {
   return t;
 });
 var ring = new Group();
+var traffic = createTraffic(scene);
 var S = () => window.STATE || {};
 var KEYS = ["cx", "cy", "cz", "tx", "ty", "tz", "fov", "jx", "jy", "jz", "roll", "pitch", "yaw", "boost"];
 var DEF = { cx: 0, cy: 20, cz: 40, tx: 0, ty: 0, tz: 0, fov: 36, jx: 0, jy: 0, jz: 0, roll: 0, pitch: 0, yaw: 0, boost: 0 };
@@ -23934,6 +24654,7 @@ function frame() {
   M.burner.color.setHSL(0.06, 1, 0.35 + b * 0.3);
   burnLight.intensity = 1 + b * 20;
   strobe.visible = t % 1.4 < 0.08;
+  traffic.update(dt, speed, t);
   const vapor = Math.min(0.8, rollRate * 0.25 + cur.boost * 0.35 + scrollVel * 0.3);
   trails.forEach((tr) => tr.material.opacity = vapor);
   window.HUD = { spd: 0.78 + cur.boost * 0.5 + scrollVel * 0.35, alt: 32e3 + cur.jy * 400 - cur.pitch * 900, hdg: (cur.yaw * 57.3 % 360 + 360) % 360 };
