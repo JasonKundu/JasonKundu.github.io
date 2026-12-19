@@ -1,8 +1,8 @@
 # Partner schools. Logos live in assets/schools/ (white backgrounds removed). A school without a logo shows its name.
-- name: "Jonathan Wilson"
-  logo: /assets/schools/jonathan-wilson.png
 - name: "École Charles-Perrault"
   logo: /assets/schools/charles-perrault.png
+- name: "Jonathan Wilson"
+  logo: /assets/schools/jonathan-wilson.png
 - name: "Académie Michèle-Provost"
   logo: /assets/schools/michele-provost.png
 - name: "École secondaire Dalbé-Viau"
