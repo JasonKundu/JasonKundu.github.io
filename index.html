@@ -120,8 +120,13 @@ layout: default
       {% for e in site.data.extras %}
       <div data-reveal><h3>{{ e.title }}</h3><p>{{ e.text }}</p></div>
       {% endfor %}
-      <div data-reveal><h3>Hobbies</h3><p>Outside of work and school you'll find me coding side projects, playing guitar, doing carpentry, 3D modelling, and building electronics and robots.</p></div>
+
     </div>
+    <h3 class="hobbies-title" data-reveal>Hobbies</h3>
+    <ul class="hobbies">
+      {% for h in site.data.hobbies %}<li data-reveal><svg viewBox="0 0 24 24" aria-hidden="true">{{ h.icon }}</svg><h4>{{ h.name }}</h4><p>{{ h.text }}</p></li>
+      {% endfor %}
+    </ul>
   </div>
 </section>
 

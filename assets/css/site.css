@@ -191,3 +191,15 @@ p { margin: 0 0 16px; }
 .chapter .t { font: 500 clamp(17px, 1.5vw, 22px)/1 var(--text); color: var(--ink); text-transform: uppercase; letter-spacing: 0.18em; }
 .right .chapter { flex-direction: row-reverse; }
 .right .chapter::before { left: auto; right: 0; }
+
+/* hobbies */
+.hobbies-title { font: 400 13.5px/1 var(--text); color: var(--muted); margin: 48px 0 16px; }
+.hobbies { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.hobbies li { padding: 24px 22px 4px 0; }
+.hobbies li + li { padding-left: 22px; border-left: 1px solid var(--line); }
+.hobbies svg { width: 30px; height: 30px; fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 16px; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+.hobbies li:hover svg { transform: translateY(-3px) rotate(-6deg); }
+.hobbies h4 { font: 500 18px/1.2 var(--display); letter-spacing: -0.01em; margin: 0 0 8px; }
+.hobbies p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+@media (max-width: 1100px) { .hobbies { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hobbies li:nth-child(4) { padding-left: 0; border-left: 0; } .hobbies li:nth-child(n+4) { border-top: 1px solid var(--line); } }
+@media (max-width: 600px) { .hobbies { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hobbies li:nth-child(odd) { padding-left: 0; border-left: 0; } .hobbies li:nth-child(4) { padding-left: 22px; border-left: 1px solid var(--line); } .hobbies li:nth-child(n+3) { border-top: 1px solid var(--line); } }
