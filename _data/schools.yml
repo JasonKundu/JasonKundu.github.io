@@ -1,4 +1,4 @@
-# Partner schools. Logos live in assets/schools/. A school without a logo shows its name.
+# Partner schools. Logos live in assets/schools/ (white backgrounds removed). A school without a logo shows its name.
 - name: "École secondaire Dalbé-Viau"
   logo: /assets/schools/dalbe-viau.png
 - name: "Collège Charlemagne"
@@ -48,4 +48,6 @@
 - name: "Marymount Academy"
   logo: /assets/schools/marymount.png
 - name: "École secondaire de l'Altitude"
+  logo: /assets/schools/altitude.png
 - name: "Collège Saint-Charles-Garnier"
+  logo: /assets/schools/saint-charles-garnier.png
