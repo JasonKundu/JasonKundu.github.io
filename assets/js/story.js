@@ -1,6 +1,17 @@
 // Page choreography: camera "shots" per section, text reveals, magnetic buttons, cursor, details.
 (function () {
   gsap.registerPlugin(ScrollTrigger);
+  var reduceCount = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // count the company figures up from zero the first time they scroll into view
+  document.querySelectorAll("[data-count]").forEach(function (el) {
+    var end = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0), suf = el.dataset.suffix || "";
+    var fmt = function (v) { return v.toFixed(dec) + suf; };
+    if (reduceCount) return;
+    var o = { v: 0 }; el.textContent = fmt(0);
+    ScrollTrigger.create({ trigger: el, start: "top 88%", once: true, onEnter: function () {
+      gsap.to(o, { v: end, duration: 1.8 + Math.min(end, 300) / 400, ease: "power3.out", onUpdate: function () { el.textContent = fmt(dec ? o.v : Math.round(o.v)); }, onComplete: function () { el.textContent = fmt(end); } });
+    } });
+  });
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var fine = window.matchMedia("(pointer: fine)").matches;
 
