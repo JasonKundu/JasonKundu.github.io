@@ -21,6 +21,8 @@
   logo: /assets/schools/pchs.png
 - name: "Collège Sainte-Anne, Lachine"
   logo: /assets/schools/sainte-anne-lachine.png
+- name: "Collège Sainte-Anne, Dorval"
+  logo: /assets/schools/sainte-anne-dorval.png
 - name: "Séminaire Saint-François"
   logo: /assets/schools/ssf.png
 - name: "Académie Michèle-Provost"
@@ -37,8 +39,6 @@
   logo: /assets/schools/letendre.png
 - name: "École Sophie-Barat"
   logo: /assets/schools/sophie-barat.png
-- name: "Collège Sainte-Anne, Dorval"
-  logo: /assets/schools/sainte-anne-dorval.png
 - name: "Collège Laval"
   logo: /assets/schools/college-laval.png
 - name: "École secondaire d'Anjou"
