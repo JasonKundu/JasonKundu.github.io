@@ -160,9 +160,9 @@ const M = {
   // afterburner: white hot at the nozzle, blue around it, orange as it cools
   flame: new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { power: { value: 0 }, time: { value: 0 } },
     vertexShader: `varying vec2 vUv; varying float vFace; void main(){ vUv = uv; vec4 p = modelViewMatrix * vec4(position,1.0); vFace = abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }`,
-    fragmentShader: `uniform float power, time; varying vec2 vUv; varying float vFace; void main(){ float d = 1.0 - vUv.y; float rings = 0.72 + 0.28 * cos(vUv.y * 34.0 + 0.6) * (1.0 - vUv.y);
+    fragmentShader: `uniform float power, time; varying vec2 vUv; varying float vFace; void main(){ float d = clamp(1.0 - vUv.y, 0.0, 1.0); float rings = 0.72 + 0.28 * cos(vUv.y * 34.0 + 0.6) * (1.0 - vUv.y);
       vec3 c = mix(vec3(0.45,0.62,1.9), vec3(1.9,0.62,0.16), smoothstep(0.05, 0.6, vUv.y)) + vec3(1.6,1.4,1.3) * pow(d, 9.0);
-      float a = pow(vFace, 1.4) * pow(d, 1.5) * rings * (0.93 + 0.07 * sin(time * 61.0 + vUv.y * 20.0)); gl_FragColor = vec4(c, a * power); }` }),
+      float a = pow(clamp(vFace, 0.0, 1.0), 1.4) * pow(d, 1.5) * rings * (0.93 + 0.07 * sin(time * 61.0 + vUv.y * 20.0)); gl_FragColor = vec4(c, a * power); }` }),
 };
 const jet = new THREE.Group(); scene.add(jet);
 const body = new THREE.Group(); jet.add(body);
@@ -307,7 +307,7 @@ const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let slow = 0, counted = 0;
 
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const raw = clock.getDelta(), dt = Math.min(raw, 0.05), t = clock.elapsedTime;
   const s = S(), k = 1 - Math.pow(0.004, dt);
   for (const key of KEYS) cur[key] = lerp(cur[key], s[key] ?? DEF[key], key === "roll" ? k * 0.9 : k);
 
@@ -373,9 +373,9 @@ function frame() {
   window.HUD = { spd: 0.78 + cur.boost * 0.5 + scrollVel * 0.35, alt: 32000 + cur.jy * 400 - cur.pitch * 900, hdg: ((cur.yaw * 57.3) % 360 + 360) % 360 };
   composer.render();
   window.ROBOT_CAM = camera.position;
-  // judge the speed over 45 frames at a time, after the first second
-  if (t > 1 && !window.NOTIER && level < 3) {
-    slow += dt; if (++counted === 45) { if (slow / 45 > 0.026) { level++; fit(); } slow = counted = 0; }
+  // judge the speed over 45 frames at a time, after the first second; a window in the background doesn't count
+  if (t > 1 && raw < 0.2 && !window.NOTIER && level < 3) {
+    slow += dt; if (++counted === 45) { if (slow / 45 > 0.0205) { level++; fit(); } slow = counted = 0; }
   }
   requestAnimationFrame(frame);
 }

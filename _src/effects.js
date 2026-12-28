@@ -27,18 +27,20 @@ export function createLens(taps) {
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `
       uniform sampler2D tDiffuse; uniform vec2 sunAt, goal, jetAt; uniform float shafts, blur, jetSize, aspect; varying vec2 vUv;
+      // one broken dot (not a number) would grow into a black box in the bloom, so none gets through
+      vec3 clean(vec2 at){ vec3 c = texture2D(tDiffuse, at).rgb; return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : clamp(c, 0.0, 60.0); }
       void main(){
         float shift = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         // everything streams away from the point the jet flies to; the jet itself stays sharp
         vec2 away = (vUv - goal) * blur; float len = length(away), most = min(0.004 + blur * 0.45, 0.06); if (len > most) away *= most / len;
         away *= smoothstep(jetSize, jetSize * 2.1, length((vUv - jetAt) * vec2(aspect, 1.0)));
         vec3 col = vec3(0.0);
-        if (length(away) > 0.0006) { for (int i = 0; i < TAPS; i++) col += texture2D(tDiffuse, vUv + away * ((float(i) + shift) / float(TAPS) - 0.5)).rgb; col /= float(TAPS); }
-        else col = texture2D(tDiffuse, vUv).rgb;
+        if (length(away) > 0.0006) { for (int i = 0; i < TAPS; i++) col += clean(vUv + away * ((float(i) + shift) / float(TAPS) - 0.5)); col /= float(TAPS); }
+        else col = clean(vUv);
         if (shafts > 0.001) {
           vec2 s = (sunAt - vUv) * 0.85 / float(TAPS * 2), p = vUv + s * shift; float fade = 1.0; vec3 g = vec3(0.0);
-          for (int i = 0; i < TAPS * 2; i++) { vec3 c = min(texture2D(tDiffuse, p).rgb, vec3(3.0)); g += c * smoothstep(0.85, 1.9, dot(c, vec3(0.35,0.5,0.15))) * fade; fade *= 0.965; p += s; }
-          col += g / float(TAPS * 2) * vec3(1.0,0.74,0.48) * shafts;
+          for (int i = 0; i < TAPS * 2; i++) { vec3 c = min(clean(p), vec3(3.0)); g += c * smoothstep(0.85, 1.9, dot(c, vec3(0.35,0.5,0.15))) * fade; fade *= 0.965; p += s; }
+          col += g / float(TAPS * 2) * vec3(1.0,0.56,0.26) * shafts * 0.62;
         }
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -54,8 +56,8 @@ export function createVapour(scene, count) {
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { px: { value: 800 } },
     vertexShader: `attribute vec3 info; varying vec3 vI; uniform float px; void main(){ vI = info; vec4 v = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * v; gl_PointSize = info.x >= 1.0 ? 0.0 : min(px * info.y / max(-v.z, 0.5), 220.0); }`,
-    fragmentShader: `varying vec3 vI; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(1.0 - r, 0.0), 1.6) * smoothstep(0.0, 0.08, vI.x) * pow(1.0 - vI.x, 1.5);
-      vec3 c = mix(vec3(0.92,0.74,0.66), vec3(2.4,1.0,0.35), vI.z * pow(1.0 - vI.x, 6.0)); gl_FragColor = vec4(c, a * mix(0.10, 0.11, vI.z)); }`,
+    fragmentShader: `varying vec3 vI; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(1.0 - r, 0.0), 1.6) * smoothstep(0.0, 0.08, vI.x) * pow(max(1.0 - vI.x, 0.0), 1.5);
+      vec3 c = mix(vec3(0.92,0.74,0.66), vec3(2.4,1.0,0.35), vI.z * pow(max(1.0 - vI.x, 0.0), 6.0)); gl_FragColor = vec4(c, a * mix(0.10, 0.11, vI.z)); }`,
   });
   const points = new THREE.Points(geo, mat); points.frustumCulled = false; points.renderOrder = 5; scene.add(points);
   let next = 0, owed = 0; const at = new THREE.Vector3();
