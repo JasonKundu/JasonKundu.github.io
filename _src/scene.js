@@ -1,4 +1,4 @@
-// Scroll-driven flight scene: an original stealth fighter (VX-1) above a sunset cloud deck.
+// Scroll-driven flight scene: an original stealth fighter (VX-1) above a volumetric sunset cloud deck.
 // Source file. Bundled into assets/js/scene.js with esbuild (see README).
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -6,6 +6,8 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { createTraffic } from "./airliners.js";
+import { createClouds, SKY } from "./clouds.js";
+import { createAO, createLens, createVapour } from "./effects.js";
 
 const canvas = document.getElementById("scene");
 const small = window.innerWidth < 760 || window.matchMedia("(pointer: coarse)").matches; // phones and tablets get a lighter scene
@@ -19,6 +21,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap; // softened with light.shadow.radius
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 2000);
@@ -27,28 +31,10 @@ camera.position.set(0, 20, 40);
 // ---------- Sky: dusk gradient with a low sun ----------
 const SUN = new THREE.Vector3(0.25, 0.07, 1).normalize();
 const skyMat = new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false,
-  uniforms: { sun: { value: SUN } },
+  side: THREE.BackSide, depthWrite: false, uniforms: { sun: { value: SUN } },
   vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `
-    uniform vec3 sun; varying vec3 vDir;
-    void main(){
-      float h = vDir.y;
-      vec3 zenith = vec3(0.025,0.045,0.10);
-      vec3 mid = vec3(0.10,0.13,0.25);
-      vec3 horizon = vec3(0.95,0.52,0.26);
-      vec3 below = vec3(0.10,0.09,0.13);
-      vec3 col = mix(horizon, mid, smoothstep(0.0, 0.22, h));
-      col = mix(col, zenith, smoothstep(0.2, 0.75, h));
-      col = mix(col, below, smoothstep(0.0, -0.25, h));
-      float d = max(dot(normalize(vDir), sun), 0.0);
-      col += vec3(1.0,0.62,0.32) * pow(d, 6.0) * 0.4;
-      col += vec3(1.0,0.85,0.6) * pow(d, 500.0) * 2.2;
-      gl_FragColor = vec4(col, 1.0);
-    }`,
+  fragmentShader: `uniform vec3 sun; varying vec3 vDir; ${SKY} void main(){ gl_FragColor = vec4(skyColor(normalize(vDir), sun), 1.0); }`,
 });
-const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), skyMat);
-scene.add(sky);
 // environment reflections come from the same sky
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyMat));
@@ -57,47 +43,22 @@ scene.environmentIntensity = 0.9;
 // real sunrise sky (CC0, Poly Haven "Blouberg Sunrise 2", tone-mapped to JPEG) for reflections on the paint and canopy
 const envUrl = document.querySelector('meta[name="sky-env"]')?.content;
 if (envUrl) new THREE.TextureLoader().load(envUrl, (tex) => { tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace; scene.environment = pmrem.fromEquirectangular(tex).texture; scene.environmentIntensity = 1.1; tex.dispose(); });
-scene.fog = new THREE.Fog(0x2a2a40, 60, 260);
+scene.fog = new THREE.Fog(0xa06a55, 90, 420);
 
 // ---------- Lights ----------
-const sunLight = new THREE.DirectionalLight(0xffc48a, 3.2);
+const sunLight = new THREE.DirectionalLight(0xffb878, 4.2);
 sunLight.position.copy(SUN).multiplyScalar(50);
-scene.add(sunLight);
+scene.add(sunLight, sunLight.target);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.setScalar(small ? 1024 : 2048);
+Object.assign(sunLight.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 100 });
+sunLight.shadow.radius = 5; sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.03;
 const fill = new THREE.DirectionalLight(0x8fa6ff, 1.3); fill.position.set(-20, 30, -30); scene.add(fill);
 scene.add(new THREE.HemisphereLight(0x7a8cc8, 0x6a4a3a, 0.9));
 
 // ---------- Clouds ----------
-function cloudTexture() {
-  // cumulus puff: many soft blobs, lit warm from above and shaded cool underneath
-  const c = document.createElement("canvas"); c.width = c.height = 512;
-  const g = c.getContext("2d");
-  const blobs = [];
-  for (let i = 0; i < 70; i++) {
-    const a = Math.random() * Math.PI * 2, rr = Math.pow(Math.random(), 0.7);
-    blobs.push([256 + Math.cos(a) * rr * 170, 300 + Math.sin(a) * rr * 70 - Math.random() * 60, 22 + Math.random() * 60]);
-  }
-  for (const [x, y, r] of blobs) {
-    const grd = g.createRadialGradient(x, y - r * 0.35, r * 0.1, x, y, r);
-    grd.addColorStop(0, "rgba(255,246,236,0.55)"); grd.addColorStop(0.6, "rgba(222,214,226,0.28)"); grd.addColorStop(1, "rgba(180,176,200,0)");
-    g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-  }
-  // fine wisps
-  for (let i = 0; i < 400; i++) { g.fillStyle = "rgba(255,255,255,0.025)"; const x = 80 + Math.random() * 350, y = 220 + Math.random() * 160; g.beginPath(); g.arc(x, y, 3 + Math.random() * 10, 0, 7); g.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-const cloudTex = [cloudTexture(), cloudTexture(), cloudTexture(), cloudTexture()];
-const clouds = [];
-const CN = small ? 90 : 170;
-for (let i = 0; i < CN; i++) {
-  const low = i < CN * 0.8;
-  const m = new THREE.SpriteMaterial({ map: cloudTex[i % 4], transparent: true, depthWrite: false, fog: true,
-    color: low ? new THREE.Color().setHSL(0.07, 0.45, 0.62 + Math.random() * 0.15) : new THREE.Color(0xc9b6c8), opacity: low ? 0.9 : 0.45 });
-  const sp = new THREE.Sprite(m);
-  const s = low ? 18 + Math.random() * 26 : 10 + Math.random() * 14;
-  sp.scale.set(s, s * 0.55, 1);
-  sp.position.set((Math.random() - 0.5) * 220, low ? -14 - Math.random() * 10 : 8 + Math.random() * 14, (Math.random() - 0.5) * 400);
-  scene.add(sp); clouds.push(sp);
-}
+const deck = createClouds(scene, SUN, { steps: small ? 26 : 44, size: small ? 40 : 56 });
+let travel = 0;
 // speed streaks close to the camera
 const streakN = 160, streakPos = new Float32Array(streakN * 6);
 const streakGeo = new THREE.BufferGeometry(); streakGeo.setAttribute("position", new THREE.BufferAttribute(streakPos, 3));
@@ -107,13 +68,29 @@ const streaks = new THREE.LineSegments(streakGeo, new THREE.LineBasicMaterial({ 
 scene.add(streaks);
 
 // ---------- Post ----------
-const composer = new EffectComposer(renderer);
-composer.setPixelRatio(renderer.getPixelRatio());
-composer.setSize(window.innerWidth, window.innerHeight);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: small ? 2 : 4 }));
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.45, 0.5, 0.93);
+const ao = small ? null : createAO(scene, camera, window.innerWidth, window.innerHeight);
+if (ao) composer.addPass(ao);
+const lens = createLens(small ? 8 : 14);
+composer.addPass(lens);
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.55, 1.0);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+const vapour = createVapour(scene, small ? 220 : 520);
+
+// Quality steps down by itself when a device can't keep up, and never needs a setting.
+let level = 0;
+function fit() {
+  const w = window.innerWidth, h = window.innerHeight, ratio = Math.min(window.devicePixelRatio, [small ? 1.5 : 1.75, 1.25, 1, 0.8][level]);
+  renderer.setPixelRatio(ratio); renderer.setSize(w, h);
+  composer.setPixelRatio(ratio); composer.setSize(w, h);
+  const c = Math.min([0.62, 0.5, 0.4, 0.3][level], (small ? 420 : 900) / Math.max(w, h)); // size of the cloud picture
+  deck.resize(w * c, h * c);
+  if (ao) ao.enabled = level < 2;
+  vapour.mat.uniforms.px.value = h * ratio;
+}
+fit();
 
 // ---------- The jet: an original twin-engine stealth fighter, built from lofted sections ----------
 // Paint: low-visibility grey with panel lines, rivets and stencils, drawn once into a canvas.
@@ -121,6 +98,9 @@ function paintTextures() {
   const W = 2048, H = 2048;
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
+  // the same lines are drawn into a height picture (which becomes the normal map) and a roughness picture
+  const Q = small ? 1024 : 2048, pic = (fill) => { const e = document.createElement("canvas"); e.width = e.height = Q; const x = e.getContext("2d", { willReadFrequently: true }); x.scale(Q / W, Q / H); x.fillStyle = fill; x.fillRect(0, 0, W, H); return x; };
+  const hg = pic("#808080"), rg = pic("#9c9c9c");
   g.fillStyle = "#6c737b"; g.fillRect(0, 0, W, H);
   // soft mottling so the paint is never flat
   for (let i = 0; i < 900; i++) {
@@ -135,36 +115,54 @@ function paintTextures() {
   for (let k = 0; k < 14; k++) { const x = 200 + Math.random() * 1600, y = 200 + Math.random() * 1600; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 90, y + 40); g.lineTo(x + 60, y + 140); g.lineTo(x - 30, y + 100); g.closePath(); g.fill(); }
   // panel lines
   g.strokeStyle = "rgba(20,22,26,0.55)"; g.lineWidth = 2;
-  const line = (pts) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.stroke(); };
+  hg.strokeStyle = "#303030"; hg.lineWidth = 4; rg.strokeStyle = "#d8d8d8"; rg.lineWidth = 7;
+  // every panel sits a hair higher or lower than the next, and takes the light differently
+  for (let i = 0; i < 90; i++) { const x = Math.random() * W, y = Math.random() * H, w = 90 + Math.random() * 260, h = 90 + Math.random() * 320, v = Math.round(120 + Math.random() * 16), q = Math.round(120 + Math.random() * 70); hg.fillStyle = `rgb(${v},${v},${v})`; hg.fillRect(x, y, w, h); rg.fillStyle = `rgba(${q},${q},${q},0.55)`; rg.fillRect(x, y, w, h); g.fillStyle = `rgba(${Math.random() < 0.5 ? "255,255,255" : "0,0,0"},${Math.random() * 0.05})`; g.fillRect(x, y, w, h); }
+  const line = (pts) => { for (const q of [g, hg, rg]) { q.beginPath(); q.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) q.lineTo(p[0], p[1]); q.stroke(); } };
   for (let y = 120; y < H; y += 150 + Math.random() * 90) line([[0, y], [W, y + (Math.random() - 0.5) * 30]]);
   for (let x = 80; x < W; x += 120 + Math.random() * 140) {
     let y = 0; while (y < H) { const len = 120 + Math.random() * 300; if (Math.random() < 0.75) line([[x, y], [x + (Math.random() - 0.5) * 8, y + len]]); y += len + 20; }
   }
   // access hatches
-  for (let i = 0; i < 40; i++) { const x = Math.random() * W, y = Math.random() * H, w = 30 + Math.random() * 70, h = 20 + Math.random() * 50; g.strokeRect(x, y, w, h); }
+  for (let i = 0; i < 40; i++) { const x = Math.random() * W, y = Math.random() * H, w = 30 + Math.random() * 70, h = 20 + Math.random() * 50; g.strokeRect(x, y, w, h); hg.strokeRect(x, y, w, h); }
   // rivet rows
-  g.fillStyle = "rgba(25,27,31,0.45)";
-  for (let r = 0; r < 60; r++) { const x0 = Math.random() * W, y0 = Math.random() * H, horiz = Math.random() < 0.5; for (let i = 0; i < 40; i++) g.fillRect(x0 + (horiz ? i * 9 : 0), y0 + (horiz ? 0 : i * 9), 2, 2); }
+  g.fillStyle = "rgba(25,27,31,0.45)"; hg.fillStyle = "#c8c8c8";
+  for (let r = 0; r < 60; r++) { const x0 = Math.random() * W, y0 = Math.random() * H, horiz = Math.random() < 0.5; for (let i = 0; i < 40; i++) for (const q of [g, hg]) q.fillRect(x0 + (horiz ? i * 9 : 0), y0 + (horiz ? 0 : i * 9), q === g ? 2 : 3.2, q === g ? 2 : 3.2); }
   // stencils
   g.fillStyle = "rgba(30,33,38,0.55)"; g.font = "600 22px Inter, Arial, sans-serif";
   const words = ["NO STEP", "WALKWAY", "DANGER  INTAKE", "RESCUE", "FUEL 42", "STATIC GROUND", "VX-01"];
   for (let i = 0; i < 30; i++) { g.save(); g.translate(Math.random() * W, Math.random() * H); g.rotate((Math.random() < 0.5 ? 0 : Math.PI / 2)); g.fillText(words[i % words.length], 0, 0); g.restore(); }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-  // roughness: lines and hatches slightly rougher, paint satin
-  const rc = document.createElement("canvas"); rc.width = 512; rc.height = 512;
-  const rg = rc.getContext("2d"); rg.fillStyle = "#8a8a8a"; rg.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 300; i++) { rg.fillStyle = `rgba(${Math.random() < 0.5 ? "0,0,0" : "255,255,255"},0.06)`; const x = Math.random() * 512, y = Math.random() * 512, r = 10 + Math.random() * 50; rg.beginPath(); rg.arc(x, y, r, 0, 7); rg.fill(); }
-  const rough = new THREE.CanvasTexture(rc);
-  return { map, rough };
+  // streaks of oil and soot, pulled back by the wind
+  for (let i = 0; i < 260; i++) {
+    const x = Math.random() * W, y = Math.random() * H, len = 60 + Math.random() * 360, w = 2 + Math.random() * 9;
+    for (const [q, col, a] of [[g, "18,17,18", 0.16], [rg, "255,255,255", 0.22]]) { const gr = q.createLinearGradient(0, y, 0, y - len); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`); q.fillStyle = gr; q.fillRect(x, y - len, w, len); }
+  }
+  // height to normals: the slope between neighbouring dots
+  const src = hg.getImageData(0, 0, Q, Q).data, out = hg.createImageData(Q, Q), o = out.data, at = (x, y) => src[(((y + Q) % Q) * Q + ((x + Q) % Q)) * 4];
+  for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) {
+    const dx = (at(x - 1, y) - at(x + 1, y)) / 90, dy = (at(x, y + 1) - at(x, y - 1)) / 90, l = 1 / Math.hypot(dx, dy, 1), k = (y * Q + x) * 4;
+    o[k] = (dx * l * 0.5 + 0.5) * 255; o[k + 1] = (dy * l * 0.5 + 0.5) * 255; o[k + 2] = (l * 0.5 + 0.5) * 255; o[k + 3] = 255;
+  }
+  hg.putImageData(out, 0, 0);
+  const normal = new THREE.CanvasTexture(hg.canvas), rough = new THREE.CanvasTexture(rg.canvas);
+  normal.anisotropy = rough.anisotropy = 8;
+  return { map, rough, normal };
 }
 const PAINT = paintTextures();
 const M = {
-  body: new THREE.MeshPhysicalMaterial({ color: 0xb4b8bd, map: PAINT.map, roughnessMap: PAINT.rough, roughness: 0.7, metalness: 0.12, clearcoat: 0.15, clearcoatRoughness: 0.6, envMapIntensity: 0.55 }),
+  body: new THREE.MeshPhysicalMaterial({ color: 0xb4b8bd, map: PAINT.map, roughnessMap: PAINT.rough, normalMap: PAINT.normal, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.78, metalness: 0.35, clearcoat: 0.12, clearcoatRoughness: 0.5, envMapIntensity: 0.8 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x1b1e22, metalness: 0.85, roughness: 0.38 }),
   metal: new THREE.MeshStandardMaterial({ color: 0x8d8478, metalness: 1, roughness: 0.32 }),
   glass: new THREE.MeshPhysicalMaterial({ color: 0x3a2a10, metalness: 0.9, roughness: 0.03, clearcoat: 1, envMapIntensity: 1.6, iridescence: 0.6, iridescenceIOR: 1.4 }),
   white: new THREE.MeshStandardMaterial({ color: 0xd9dbdc, metalness: 0.2, roughness: 0.45 }),
   burner: new THREE.MeshBasicMaterial({ color: 0xff7a2a }),
+  // afterburner: white hot at the nozzle, blue around it, orange as it cools
+  flame: new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { power: { value: 0 }, time: { value: 0 } },
+    vertexShader: `varying vec2 vUv; varying float vFace; void main(){ vUv = uv; vec4 p = modelViewMatrix * vec4(position,1.0); vFace = abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }`,
+    fragmentShader: `uniform float power, time; varying vec2 vUv; varying float vFace; void main(){ float d = 1.0 - vUv.y; float rings = 0.72 + 0.28 * cos(vUv.y * 34.0 + 0.6) * (1.0 - vUv.y);
+      vec3 c = mix(vec3(0.45,0.62,1.9), vec3(1.9,0.62,0.16), smoothstep(0.05, 0.6, vUv.y)) + vec3(1.6,1.4,1.3) * pow(d, 9.0);
+      float a = pow(vFace, 1.4) * pow(d, 1.5) * rings * (0.93 + 0.07 * sin(time * 61.0 + vUv.y * 20.0)); gl_FragColor = vec4(c, a * power); }` }),
 };
 const jet = new THREE.Group(); scene.add(jet);
 const body = new THREE.Group(); jet.add(body);
@@ -253,9 +251,8 @@ for (const sx of [1, -1]) {
   const core = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), M.burner); core.position.set(sx * 0.36, 0, -4.0); core.rotation.y = Math.PI; body.add(core);
   // afterburner plume with shock diamonds
   const plume = new THREE.Group(); plume.position.set(sx * 0.36, 0, -4.45); body.add(plume);
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 2.4, 24, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xff7f3a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  flame.rotation.x = -Math.PI / 2; flame.position.z = -1.2; plume.add(flame);
+  const flame = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.215, 2.9, 32, 12, true), M.flame);
+  flame.rotation.x = -Math.PI / 2; flame.position.z = -1.45; plume.add(flame);
   const diamonds = [];
   for (let i = 0; i < 5; i++) {
     const dm = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -278,6 +275,12 @@ canopy.scale.set(0.3, 0.3, 1.25); canopy.position.set(0, 0.27, 2.55); body.add(c
 const bow = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.018, 8, 40, Math.PI), M.dark); bow.position.set(0, 0.27, 2.2); bow.scale.set(1, 1, 1); body.add(bow);
 const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
 strobe.position.set(0, 0.34, -3.7); body.add(strobe);
+// solid parts throw and catch shadows
+body.traverse((o) => { if (o.isMesh && o.material.isMeshStandardMaterial) { o.castShadow = o !== canopy; o.receiveShadow = true; } });
+const sources = [1, -1].flatMap((sx) => [
+  { at: new THREE.Vector3(sx * 0.36, 0, -4.9), life: 0.75, size: 0.5, heat: 1, rate: 1 },
+  { at: new THREE.Vector3(sx * 4.28, 0, -1.9), life: 0.7, size: 0.11, heat: 0, rate: 1 },
+]);
 const burnLight = new THREE.PointLight(0xff8a3a, 0, 10, 2); burnLight.position.set(0, 0, -4.9); body.add(burnLight);
 
 function trail() {
@@ -289,18 +292,19 @@ function trail() {
   m.rotation.x = -Math.PI / 2; return m;
 }
 const trails = [1, -1].map((sx) => { const t = trail(); t.position.set(sx * 4.28, 0, -1.75 - 8); body.add(t); return t; });
-const ring = new THREE.Group();
 const traffic = createTraffic(scene);
 
 // ---------- Animation ----------
 const S = () => window.STATE || {};
 const KEYS = ["cx", "cy", "cz", "tx", "ty", "tz", "fov", "jx", "jy", "jz", "roll", "pitch", "yaw", "boost"];
 const DEF = { cx: 0, cy: 20, cz: 40, tx: 0, ty: 0, tz: 0, fov: 36, jx: 0, jy: 0, jz: 0, roll: 0, pitch: 0, yaw: 0, boost: 0 };
-const cur = { ...DEF };
+const cur = { ...DEF, ...window.STATE };
 const lerp = (a, b, k) => a + (b - a) * k;
 const clock = new THREE.Clock();
 let lastScroll = window.scrollY, scrollVel = 0, lastRoll = 0;
-const camT = new THREE.Vector3();
+const camT = new THREE.Vector3(), spot = new THREE.Vector3();
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let slow = 0, counted = 0;
 
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
@@ -326,10 +330,8 @@ function frame() {
   camera.fov = cur.fov + scrollVel * 6 + cur.boost * 3; camera.updateProjectionMatrix();
   camera.lookAt(camT);
 
-  for (const c of clouds) {
-    c.position.z -= speed * dt;
-    if (c.position.z < -200) { c.position.z += 400; c.position.x = (Math.random() - 0.5) * 220; }
-  }
+  travel += speed * dt;
+  deck.render(renderer, camera, travel, t);
   for (let i = 0; i < streakN; i++) {
     const p = streakSeed[i]; p[2] -= speed * 2.2 * dt; if (p[2] < -60) p[2] += 120;
     const len = 0.6 + scrollVel * 5;
@@ -342,25 +344,44 @@ function frame() {
   const b = cur.boost;
   for (const f of body.userData.flames) {
     f.plume.scale.set(1, 1, 0.15 + b * flick);
-    f.flame.material.opacity = 0.08 + b * 0.45;
-    f.diamonds.forEach((d, i) => { d.material.opacity = Math.max(0, b - 0.35) * (0.9 - i * 0.15) * flick; });
+    f.diamonds.forEach((d, i) => { d.material.opacity = Math.max(0, b - 0.35) * (0.75 - i * 0.13) * flick; });
   }
+  M.flame.uniforms.power.value = 0.35 + b * 0.75; M.flame.uniforms.time.value = t;
   M.burner.color.setHSL(0.06, 1, 0.35 + b * 0.3);
   burnLight.intensity = 1 + b * 20;
   strobe.visible = (t % 1.4) < 0.08;
   traffic.update(dt, speed, t);
   const vapor = Math.min(0.8, rollRate * 0.25 + cur.boost * 0.35 + scrollVel * 0.3);
-  trails.forEach((tr) => (tr.material.opacity = vapor));
+  trails.forEach((tr) => (tr.material.opacity = vapor * 0.5));
+  sources.forEach((q) => { q.rate = q.heat ? 0.35 + b * 0.9 : vapor * 1.3; });
+  jet.updateMatrixWorld();
+  vapour.update(dt, speed, sources, jet.matrixWorld);
+  sunLight.target.position.copy(jet.position); sunLight.position.copy(SUN).multiplyScalar(50).add(jet.position);
 
+  // where the sun, the jet and the way ahead are on the screen
+  const u = lens.uniforms;
+  spot.copy(camera.position).addScaledVector(SUN, 500).project(camera);
+  const facing = camera.getWorldDirection(camT).dot(SUN);
+  u.sunAt.value.set(spot.x * 0.5 + 0.5, spot.y * 0.5 + 0.5);
+  u.shafts.value = Math.max(0, facing - 0.35) * 1.1 * Math.max(0, 1 - Math.max(0, Math.hypot(spot.x, spot.y) - 1) * 0.8);
+  spot.copy(jet.position).project(camera); u.jetAt.value.set(spot.x * 0.5 + 0.5, spot.y * 0.5 + 0.5);
+  u.aspect.value = camera.aspect;
+  u.jetSize.value = 2.9 / (camera.position.distanceTo(jet.position) * Math.tan(camera.fov * Math.PI / 360));
+  spot.copy(camera.position); spot.z += camT.z >= 0 ? 1000 : -1000; spot.project(camera); u.goal.value.set(spot.x * 0.5 + 0.5, spot.y * 0.5 + 0.5);
+  u.blur.value = calm ? 0 : cur.boost * 0.022 + scrollVel * 0.13;
 
   window.HUD = { spd: 0.78 + cur.boost * 0.5 + scrollVel * 0.35, alt: 32000 + cur.jy * 400 - cur.pitch * 900, hdg: ((cur.yaw * 57.3) % 360 + 360) % 360 };
   composer.render();
   window.ROBOT_CAM = camera.position;
+  // judge the speed over 45 frames at a time, after the first second
+  if (t > 1 && !window.NOTIER && level < 3) {
+    slow += dt; if (++counted === 45) { if (slow / 45 > 0.026) { level++; fit(); } slow = counted = 0; }
+  }
   requestAnimationFrame(frame);
 }
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  fit();
 });
 requestAnimationFrame(frame);
 ready();
