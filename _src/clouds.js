@@ -52,7 +52,7 @@ export const SKY = /* glsl */ `
     col = mix(col, vec3(0.014,0.028,0.085), smoothstep(0.3, 0.85, h));
     col = mix(col, vec3(0.30,0.20,0.24), (1.0 - smoothstep(-0.12, 0.0, h)) * 0.8);
     col += vec3(1.0,0.50,0.20) * pow(d, 5.0) * 0.34;
-    col += vec3(1.0,0.72,0.42) * pow(d, 60.0) * 0.5;
+    col += vec3(1.0,0.58,0.24) * pow(d, 60.0) * 0.42;
     return col;
   }`;
 
@@ -123,7 +123,7 @@ const BACKDROP = /* glsl */ `
     vec3 rd = normalize(far.xyz / far.w - eye);
     vec3 col = skyColor(rd, sun);
     float d = max(dot(rd, sun), 0.0);
-    col += vec3(1.0,0.86,0.62) * smoothstep(0.99955, 0.99985, d) * 9.0;
+    col += vec3(1.0,0.60,0.26) * smoothstep(0.99955, 0.99985, d) * 4.0;
     if (rd.y > 0.02) {
       // thin ice clouds, high above
       vec2 q = rd.xz / (rd.y + 0.09);
@@ -141,7 +141,7 @@ const BACKDROP = /* glsl */ `
         slope += w * (i < 1 ? 0.10 : 0.13 * fadeOut);
       }
       vec3 n = normalize(vec3(slope.x, 1.0, slope.y)), r = reflect(rd, n);
-      vec3 sea = mix(vec3(0.016,0.028,0.055), skyColor(normalize(vec3(r.x, abs(r.y), r.z)), sun), 0.10 + 0.6 * pow(1.0 - max(-rd.y, 0.0), 5.0));
+      vec3 sea = mix(vec3(0.016,0.028,0.055), skyColor(normalize(vec3(r.x, abs(r.y), r.z)), sun), 0.10 + 0.6 * pow(clamp(1.0 + rd.y, 0.0, 1.0), 5.0));
       sea += vec3(1.0,0.55,0.26) * pow(max(dot(r, sun), 0.0), 40.0) * 0.9;
       col = mix(sea, col, smoothstep(-0.16, 0.0, rd.y));
     }

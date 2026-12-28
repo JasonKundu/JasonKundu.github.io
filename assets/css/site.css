@@ -235,3 +235,5 @@ p { margin: 0 0 16px; }
   .sec.left::before, .sec.right::before { background: linear-gradient(transparent, rgba(8, 9, 12, 0.6) 18%, rgba(8, 9, 12, 0.84) 60%); }
   .scroll-hint { display: none; }
 }
+/* the sun stands in the middle of the last section: the shade stops before it, or it would turn grey */
+@media (min-width: 901px) { .sec.contact::before { background: linear-gradient(90deg, rgba(8, 9, 12, 0.74), rgba(8, 9, 12, 0.36) 30%, transparent 47%); } }
