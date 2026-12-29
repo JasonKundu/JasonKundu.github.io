@@ -54,7 +54,7 @@
       var lines = sec.querySelectorAll("[data-lines] .ln > span");
       var bits = sec.querySelectorAll("[data-reveal]");
       var tl = gsap.timeline({ paused: true })
-        .fromTo(lines, { yPercent: 110 }, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.08 }, 0)
+        .fromTo(lines, { yPercent: 128 }, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.08 }, 0)
         .fromTo(bits, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "power3.out", stagger: 0.07 }, 0.15);
       ScrollTrigger.create({
         trigger: sec, start: "top 62%", end: "bottom 38%",
@@ -91,6 +91,34 @@
     if (h) readout.textContent = "Mach " + h.spd.toFixed(2) + " · " + Math.round(h.alt).toLocaleString("en-US") + " ft · heading " + String(Math.round(h.hdg)).padStart(3, "0");
     setTimeout(tick, 120);
   })();
+
+  // ---- the page is lit by the sun of the 3D scene ----
+  // every plate, tile and button learns where the sun stands seen from itself; only what is on screen is updated
+  var plates = document.querySelectorAll(".btn, .logo, .net-row li, .display .ln > span"), lit = new Set();
+  if ("IntersectionObserver" in window) {
+    var eye = new IntersectionObserver(function (es) { es.forEach(function (e) { lit[e.isIntersecting ? "add" : "delete"](e.target); }); }, { rootMargin: "80px" });
+    plates.forEach(function (el) { eye.observe(el); });
+    var lightNow = function () {
+      var l = window.LIGHT;
+      if (l && !document.hidden) {
+        var X = l.x * innerWidth, Y = l.y * innerHeight, all = [];
+        lit.forEach(function (el) { all.push([el, el.getBoundingClientRect()]); });
+        all.forEach(function (a) {
+          var r = a[1], x = X - r.left, y = Y - r.top, dx = r.width / 2 - x, dy = r.height / 2 - y, d = Math.hypot(dx, dy) || 1, st = a[0].style;
+          st.setProperty("--lx", x.toFixed(0) + "px"); st.setProperty("--ly", y.toFixed(0) + "px");
+          st.setProperty("--sx", (dx / d).toFixed(2)); st.setProperty("--sy", (dy / d).toFixed(2));
+        });
+        document.documentElement.style.setProperty("--warm", l.warm.toFixed(2));
+      }
+      setTimeout(function () { requestAnimationFrame(lightNow); }, 90);
+    };
+    lightNow();
+  }
+  // tiles lean towards the pointer, like plates on a hinge
+  if (fine && !reduce) document.querySelectorAll(".net-row li, .logo").forEach(function (el) {
+    el.addEventListener("pointermove", function (e) { var r = el.getBoundingClientRect(); el.style.setProperty("--rx", ((0.5 - (e.clientY - r.top) / r.height) * 16).toFixed(1) + "deg"); el.style.setProperty("--ry", (((e.clientX - r.left) / r.width - 0.5) * 16).toFixed(1) + "deg"); });
+    el.addEventListener("pointerleave", function () { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); });
+  });
 
   // ---- magnetic elements and cursor (mouse and trackpad only) ----
   if (fine && !reduce) {

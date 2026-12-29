@@ -237,3 +237,47 @@ p { margin: 0 0 16px; }
 }
 /* the sun stands in the middle of the last section: the shade stops before it, or it would turn grey */
 @media (min-width: 901px) { .sec.contact::before { background: linear-gradient(90deg, rgba(8, 9, 12, 0.74), rgba(8, 9, 12, 0.36) 30%, transparent 47%); } }
+
+/* ---------- the page follows the same rules as the 3D scene ----------
+   story.js gives every plate: --lx --ly, where the sun stands seen from it; --sx --sy, the way its shadow falls. */
+:root { --lx: 60vw; --ly: -20vh; --sx: 0; --sy: 1; --rx: 0deg; --ry: 0deg; --warm: 0.6;
+  --plate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='3' seed='4' stitchTiles='stitch' result='n'/%3E%3CfeDiffuseLighting in='n' surfaceScale='1.1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='250' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23p)'/%3E%3C/svg%3E"); }
+/* skills: painted metal plates with a bright edge towards the sun and a soft shadow away from it */
+.track { padding-block: 26px; margin-block: -26px; }
+.marquee { perspective: 900px; }
+.logo { position: relative; isolation: isolate; border: 0; color: #e9e4db; transform: rotateX(var(--rx)) rotateY(var(--ry));
+  background: radial-gradient(520px circle at var(--lx) var(--ly), rgba(255, 176, 112, calc(0.5 * var(--warm))), transparent 75%), linear-gradient(rgba(58, 62, 70, 0.92), rgba(30, 33, 39, 0.94));
+  box-shadow: calc(var(--sx) * 3px) calc(var(--sy) * 3px) 5px rgba(4, 5, 9, 0.5), calc(var(--sx) * 14px) calc(var(--sy) * 14px + 6px) 26px rgba(4, 5, 9, 0.5);
+  transition: color .3s, transform .35s cubic-bezier(.2,.7,.2,1); }
+.logo::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--plate); mix-blend-mode: soft-light; opacity: .55; }
+.logo::after, .net-row li::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: radial-gradient(420px circle at var(--lx) var(--ly), rgba(255, 224, 190, 0.95), rgba(255, 220, 190, 0.22) 60%, rgba(255, 255, 255, 0.1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.logo:hover { color: #fff; background: radial-gradient(520px circle at var(--lx) var(--ly), rgba(255, 176, 112, calc(0.7 * var(--warm))), transparent 75%), linear-gradient(rgba(74, 78, 87, 0.95), rgba(40, 43, 50, 0.96)); }
+.logo svg { filter: drop-shadow(calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 1px rgba(0, 0, 0, 0.65)); }
+/* schools: thick frosted glass; the light passes through and the logo leaves a small shadow inside */
+.net-row { perspective: 1100px; }
+.net-row li { position: relative; border: 0;
+  background: radial-gradient(460px circle at var(--lx) var(--ly), rgba(255, 214, 170, calc(0.62 * var(--warm))), transparent 80%), linear-gradient(rgba(255, 255, 255, 0.76), rgba(236, 233, 236, 0.64));
+  box-shadow: calc(var(--sx) * 3px) calc(var(--sy) * 3px) 6px rgba(6, 6, 14, 0.3), calc(var(--sx) * 18px) calc(var(--sy) * 18px + 8px) 38px rgba(6, 6, 14, 0.42), inset calc(var(--sx) * -1.5px) calc(var(--sy) * -1.5px) 5px rgba(60, 50, 70, 0.22), inset calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 2px rgba(255, 255, 255, 0.85); }
+.net-row li:hover { background: radial-gradient(460px circle at var(--lx) var(--ly), rgba(255, 214, 170, calc(0.7 * var(--warm))), transparent 80%), linear-gradient(rgba(255, 255, 255, 0.93), rgba(246, 244, 246, 0.86));
+  box-shadow: calc(var(--sx) * 4px) calc(var(--sy) * 4px) 8px rgba(6, 6, 14, 0.3), calc(var(--sx) * 26px) calc(var(--sy) * 26px + 12px) 54px rgba(6, 6, 14, 0.5), inset calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px) 2px #fff; }
+.net-row li > img, .net-row li > span { transition: transform .35s cubic-bezier(.2,.7,.2,1); transform: perspective(500px) rotateX(var(--rx)) rotateY(var(--ry)); filter: drop-shadow(calc(var(--sx) * 1.5px) calc(var(--sy) * 1.5px + .5px) 1.2px rgba(30, 24, 40, 0.32)); }
+/* buttons: clear coat over paint */
+.btn { border-color: rgba(255, 226, 196, 0.45); box-shadow: calc(var(--sx) * 8px) calc(var(--sy) * 8px + 3px) 22px rgba(4, 5, 9, 0.4), inset calc(var(--sx) * 1px) calc(var(--sy) * 1px) 0 rgba(255, 240, 222, 0.4);
+  background: radial-gradient(340px circle at var(--lx) var(--ly), rgba(255, 182, 120, calc(0.45 * var(--warm))), transparent 80%), rgba(24, 26, 32, 0.42); }
+.btn.solid { background: radial-gradient(380px circle at var(--lx) var(--ly), rgba(255, 196, 140, calc(0.75 * var(--warm))), transparent 80%), linear-gradient(#fffaf2, #ddd6cb); }
+.btn.solid::before { box-shadow: 0 0 34px rgba(255, 90, 31, 0.7); }
+/* the big words catch the sun on the side that faces it */
+.display { text-shadow: none !important; }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .display .ln > span { color: transparent; -webkit-background-clip: text; background-clip: text; padding-right: .06em; background-image: radial-gradient(95vmax circle at var(--lx) var(--ly), #ffd9ae, #fff4e6 22%, #f1ede6 48%, #bdb9c6); filter: drop-shadow(0 2px 2px rgba(8, 9, 12, 0.35)) drop-shadow(0 10px 26px rgba(8, 9, 12, 0.4)); }
+}
+/* bloom: whatever is orange glows a little, like the engines */
+.chapter::before, .progress span, .top nav a::after, .more li::before { box-shadow: 0 0 12px rgba(255, 90, 31, 0.85), 0 0 3px rgba(255, 150, 90, 0.8); }
+.hobbies svg { filter: drop-shadow(0 0 7px rgba(255, 100, 40, 0.6)); }
+.words i, .cities i { text-shadow: 0 0 14px rgba(255, 100, 40, 0.75); }
+.chapter .n { color: #ff7a45; text-shadow: 0 1px 6px rgba(8, 9, 12, 0.85); }
+@media (max-width: 600px) { .btn, .logo, .net-row li { box-shadow: 0 8px 20px rgba(4, 5, 9, 0.4); } }
+/* room for the tails of letters like g, which the sunlit fill would otherwise cut */
+.display .ln, .display .ln > span { padding-bottom: 0.2em; margin-bottom: -0.2em; }
